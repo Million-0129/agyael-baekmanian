@@ -8,13 +8,15 @@
 #
 # 사용:  .\build\release.ps1            빌드·서명·zip까지 (확인용)
 #        .\build\release.ps1 -Upload    위 작업 후 GitHub 릴리스로 올림 (gh 로그인 필요)
+#  A 폴더에는 배포 zip만 새로 놓인다. A의 exe는 앱의 자동 업데이트로(또는 zip을 풀어) 새 버전이 된다.
 param([switch]$Upload, [string]$Notes = "")
 $ErrorActionPreference = "Stop"
 $src     = Split-Path $PSScriptRoot -Parent
 $repo    = "Million-0129/agyael-baekmanian"
 $asset   = "Agyael-Baekmanian.exe"
 $keyFile = Join-Path $env:USERPROFILE ".agyael-baekmanian\sign-private.xml"
-$outDir  = if ($env:AGYAEL_OUT) { $env:AGYAEL_OUT } else { "D:\종합 백업\그림들\2026\A" }
+# 배포 폴더(A): 완성된 zip만 여기로 복사한다. exe는 앱을 켜 둔 채로도 릴리스할 수 있게 임시 폴더에서 빌드한다.
+$dropDir = if ($env:AGYAEL_OUT) { $env:AGYAEL_OUT } else { "D:\종합 백업\그림들\2026\A" }
 $exeName = "아갤 뭐해 백마니안 수정판.exe"
 
 $m = Select-String -Path "$src\개발자료\코드\launcher.cs" -Pattern 'const string Version="([0-9.]+)"'
@@ -22,8 +24,11 @@ if (-not $m) { throw "launcher.cs에서 Version을 찾지 못했어요." }
 $version = $m.Matches[0].Groups[1].Value
 if (-not (Test-Path $keyFile)) { throw "서명 열쇠가 없어요: $keyFile" }
 
-# 1) 빌드
-& "$PSScriptRoot\build.ps1"
+# 1) 빌드 (임시 폴더)
+$outDir = Join-Path ([IO.Path]::GetTempPath()) "agyael-build-$version"
+Remove-Item $outDir -Recurse -Force -ErrorAction SilentlyContinue
+$keep = $env:AGYAEL_OUT; $env:AGYAEL_OUT = $outDir
+try { & "$PSScriptRoot\build.ps1" } finally { $env:AGYAEL_OUT = $keep }
 if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "빌드 실패" }
 $exe = Join-Path $outDir $exeName
 
@@ -52,7 +57,7 @@ foreach ($d in "글꼴","배경","캐릭터","아이콘","사용법","진단") {
 Remove-Item "$pkg\진단\error.txt", "$pkg\진단\check.txt" -ErrorAction SilentlyContinue
 $zip = Join-Path $stage "Agyael-Baekmanian-$version.zip"
 Compress-Archive -Path $pkg -DestinationPath $zip
-Copy-Item $zip (Join-Path $outDir "$pkgName.zip") -Force
+Copy-Item $zip (Join-Path $dropDir "$pkgName.zip") -Force
 
 "버전 $version"
 "exe SHA-256 $hash"
