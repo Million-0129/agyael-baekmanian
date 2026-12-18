@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+// 백마니안 수정판 · 자동 업데이트
+// 공개 GitHub 저장소의 최신 릴리스를 확인한다. 토큰·로그인 없음, 보내는 정보 없음(GitHub에는 접속 IP만 보임).
+// 새 exe는 서명(RSA-SHA256)을 확인한 뒤에만 교체한다. 비밀 열쇠는 배포자 PC에만 있고 여기에는 공개 열쇠만 있다.
+// 서명 대상: "agyael-baekmanian\n<버전>\n<exe SHA-256>"  → 예전 버전 파일을 새 버전인 척 올려도 통과하지 못한다.
+partial class Oshi{
+const string UpdateRepo="Million-0129/agyael-baekmanian";
+const string UpdateAsset="Agyael-Baekmanian.exe";
+const string UpdateKey="<RSAKeyValue><Modulus>0PhYwnvte7uc+JiS+K/+vbP78/ywt3E2dV4qAEl8m3mTNcw0duEOIK360UeRwNM+dRfIHxyNCFP5EmSDOwmRI1gZTpQrb1NP/vI7I6LVZRK2+jBdnqXVCsv94S6K13FEbN8bJyadtDmgICI0g9CxBnzZ+oHbIJhD0SIDVkOv4zF0RUEQ3ZyFlYojTewaFbl8pa91TZbiWAxWCBpZFwlDrZOEFe3reXPiqnuoeXxDp9KiqQAsNHvnkV5nTvPttRl97+aHA1LYiQFOiticHO+W1lf0tf7AQmxQd+/NHuOvuC7gNGvDFRo05J25ljNnwoGNnnQi/HiaeJwn/qU1tsjruzvAh5uHQ/UbwUX62jDm/HWcT/sMqJrdrjvlqy1QbEaEpb8ETUkJdgWPExaFBNgyDTeddJJW6424l0qxf1g0LpH94cMd+4/jQGCzqqzDgnsloLxkowSca7ohTefoeZepHl0vpzFaShNkX00yXBIhD4NncbAxTCFVC4S6fTW0xuxN</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
+bool autoUpdate=true;
+static bool justUpdated;
+class Release{public string version,exeUrl,sigUrl,page;}
+Release newer;string announced="";bool updating;
+System.Windows.Forms.Timer updateTimer;Label versionLabel;
+
+static void CleanOldExe(){
+var old=Application.ExecutablePath+".old";if(!File.Exists(old))return;
+new Thread(()=>{for(int i=0;i<20&&File.Exists(old);i++){try{File.Delete(old);}catch{Thread.Sleep(500);}}}){IsBackground=true}.Start();}
+
+void StartUpdates(){
+if(basic)return;
+updateTimer=new System.Windows.Forms.Timer{Interval=15000};
+updateTimer.Tick+=delegate{updateTimer.Interval=12*60*60*1000;if(autoUpdate)CheckUpdate(false);};
+updateTimer.Start();FormClosing+=delegate{updateTimer.Dispose();};
+if(justUpdated)Say(Version+" 버전으로 업데이트했어요!");}
+
+static string Fetch(string url,int limit,out byte[] bytes){
+ServicePointManager.SecurityProtocol|=(SecurityProtocolType)3072;
+var q=(HttpWebRequest)WebRequest.Create(url);q.UserAgent="Agyael-Baekmanian-Updater";q.Accept="application/vnd.github+json, application/octet-stream";q.Timeout=20000;q.ReadWriteTimeout=30000;
+using(var r=(HttpWebResponse)q.GetResponse()){
+var host=r.ResponseUri.Host.ToLowerInvariant();
+if(!(host=="github.com"||host.EndsWith(".github.com")||host.EndsWith(".githubusercontent.com")))throw new Exception("예상하지 못한 주소: "+host);
+using(var s=r.GetResponseStream())using(var m=new MemoryStream()){var buf=new byte[65536];int n;
+while((n=s.Read(buf,0,buf.Length))>0){m.Write(buf,0,n);if(m.Length>limit)throw new Exception("파일이 너무 커요.");}
+bytes=m.ToArray();}}
+return Encoding.UTF8.GetString(bytes);}
+
+void CheckUpdate(bool manual){
+new Thread(()=>{
+Release found=null;string error=null;
+try{byte[] b;var json=Fetch("https://api.github.com/repos/"+UpdateRepo+"/releases/latest",1<<20,out b);
+var d=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(json);
+var tag=((string)d["tag_name"]).TrimStart('v','V');
+if(Newer(tag,Version)){var r=new Release{version=tag,page=(string)d["html_url"]};
+foreach(var o in (System.Collections.ArrayList)d["assets"]){var a=(Dictionary<string,object>)o;var name=(string)a["name"];var url=(string)a["browser_download_url"];
+if(name==UpdateAsset)r.exeUrl=url;else if(name==UpdateAsset+".sig")r.sigUrl=url;}
+if(r.exeUrl!=null&&r.sigUrl!=null)found=r;}}
+catch(WebException e){var resp=e.Response as HttpWebResponse;error=resp!=null&&resp.StatusCode==HttpStatusCode.NotFound?"아직 올라온 릴리스가 없어요.":"인터넷 연결을 확인하세요.";}
+catch(Exception e){error=e.Message;}
+try{BeginInvoke((Action)delegate{UpdateFound(found,manual,error);});}catch{}
+}){IsBackground=true}.Start();}
+
+static bool Newer(string a,string b){Version x,y;return System.Version.TryParse(a,out x)&&System.Version.TryParse(b,out y)&&x>y;}
+
+void UpdateFound(Release r,bool manual,string error){
+if(r==null){if(manual)MessageBox.Show(error??("최신 버전("+Version+")을 쓰고 있어요."),"업데이트 확인");return;}
+newer=r;
+if(versionLabel!=null){versionLabel.Text="새 버전 "+r.version+" ›";versionLabel.ForeColor=palette[1];versionLabel.Cursor=Cursors.Hand;versionLabel.Font=new Font(versionLabel.Font,FontStyle.Bold|FontStyle.Underline);}
+if(manual)ApplyUpdate();
+else if(announced!=r.version){announced=r.version;
+if(tray!=null)tray.ShowBalloonTip(8000,"아갤 뭐해 새 버전 "+r.version,"런처 오른쪽 아래 「새 버전」을 누르면 업데이트돼요.",ToolTipIcon.Info);}}
+
+void ApplyUpdate(){
+if(newer==null){CheckUpdate(true);return;}
+if(updating)return;
+if(MessageBox.Show(newer.version+" 버전으로 업데이트할까요?\n앱이 잠깐 꺼졌다가 다시 켜져요. 그룹은 자동으로 다시 연결돼요.","아갤 뭐해 업데이트",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+updating=true;var r=newer;if(versionLabel!=null)versionLabel.Text="받는 중...";
+new Thread(()=>{
+string error=null;string path=Application.ExecutablePath;
+try{byte[] exe,sig;Fetch(r.exeUrl,40<<20,out exe);var sigText=Fetch(r.sigUrl,1<<16,out sig).Replace("\r","").Trim().Split('\n');
+if(sigText.Length!=2||sigText[0]!=r.version)throw new Exception("서명의 버전이 맞지 않아요.");
+string hash;using(var sha=SHA256.Create())hash=BitConverter.ToString(sha.ComputeHash(exe)).Replace("-","").ToLowerInvariant();
+var message=Encoding.UTF8.GetBytes("agyael-baekmanian\n"+r.version+"\n"+hash);
+using(var rsa=new RSACryptoServiceProvider()){rsa.FromXmlString(UpdateKey);
+if(!rsa.VerifyData(message,CryptoConfig.MapNameToOID("SHA256"),Convert.FromBase64String(sigText[1])))throw new Exception("서명이 맞지 않아요. 받은 파일을 쓰지 않았어요.");}
+var fresh=path+".new";File.WriteAllBytes(fresh,exe);
+if(File.Exists(path+".old"))File.Delete(path+".old");
+File.Move(path,path+".old");
+try{File.Move(fresh,path);}catch{File.Move(path+".old",path);throw;}}
+catch(UnauthorizedAccessException){error="이 폴더에는 파일을 바꿀 권한이 없어요. 다운로드 페이지를 열게요.";}
+catch(Exception e){error=e.Message;}
+try{BeginInvoke((Action)delegate{
+updating=false;
+if(error!=null){if(versionLabel!=null)versionLabel.Text="새 버전 "+r.version+" ›";
+if(error.StartsWith("이 폴더")){MessageBox.Show(error,"아갤 뭐해 업데이트");try{Process.Start(r.page);}catch{}}
+else MessageBox.Show("업데이트하지 못했어요.\n"+error,"아갤 뭐해 업데이트");return;}
+var args=Environment.GetCommandLineArgs().Skip(1).Where(a=>a!="--updated").Select(a=>"\""+a.Replace("\"","")+"\"").ToList();args.Add("--updated");
+try{Process.Start(new ProcessStartInfo(path,string.Join(" ",args)){WorkingDirectory=Application.StartupPath,UseShellExecute=false});}catch(Exception e){MessageBox.Show("새 버전을 실행하지 못했어요. 직접 다시 실행해 주세요.\n"+e.Message);}
+Quit();});}catch{}
+}){IsBackground=true}.Start();}
+}
