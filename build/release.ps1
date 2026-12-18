@@ -46,7 +46,9 @@ $rsa.Dispose()
 $pkgName = "아갤 뭐해 백마니안 수정판 $version"
 $pkg = Join-Path $stage $pkgName
 New-Item -ItemType Directory -Force $pkg | Out-Null
-Get-ChildItem $outDir | Where-Object { $_.Extension -ne ".zip" -and $_.Name -notlike "*.old" -and $_.Name -notlike "*.new" } | Copy-Item -Destination $pkg -Recurse
+# 출력 폴더 안의 소스(저장소) 폴더나 예전 zip이 섞이지 않게, 실행에 필요한 것만 골라 담는다
+Copy-Item $exe $pkg
+foreach ($d in "글꼴","배경","캐릭터","아이콘","사용법","진단") { Copy-Item (Join-Path $outDir $d) $pkg -Recurse }
 Remove-Item "$pkg\진단\error.txt", "$pkg\진단\check.txt" -ErrorAction SilentlyContinue
 $zip = Join-Path $stage "Agyael-Baekmanian-$version.zip"
 Compress-Archive -Path $pkg -DestinationPath $zip
