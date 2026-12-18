@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-// 백마니안 수정판 1.01 · 채팅 내역 창
+// 1.01 · 채팅 내역 창
 // 대화는 메모리에만 최근 200개 보관한다. 창은 닫으면 바로 해제된다.
 partial class Oshi{
 class ChatLine{public string id,name,msg;public DateTime time;public bool mine,system;}

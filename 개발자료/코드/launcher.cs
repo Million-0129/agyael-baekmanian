@@ -3,9 +3,9 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
-// 백마니안 수정판 1.01 · 런처(메인 창) 하단 배치
+// 1.01 · 런처(메인 창) 하단 배치
 partial class Oshi{
-const string Version="1.05";
+const string Version="1.06";
 static readonly Rectangle Card=new Rectangle(20,390,640,258);
 WalkPreview preview;Timer previewTimer=new Timer{Interval=140};
 int previewX,previewDir=-1,previewStep;

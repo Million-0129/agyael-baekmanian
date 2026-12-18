@@ -202,7 +202,7 @@ var gen=Page("  일반 · 정보  ");
 const string path=@"Software\Microsoft\Windows\CurrentVersion\Run";
 using(var k=Registry.CurrentUser.OpenSubKey(path)){
 Check(gen,"Windows 로그인 시 자동 실행",20,k!=null&&k.GetValue("Agyael_Baekmanian")!=null,b=>{try{using(var w=Registry.CurrentUser.CreateSubKey(path)){if(b)w.SetValue("Agyael_Baekmanian","\""+Application.ExecutablePath+"\"");else w.DeleteValue("Agyael_Baekmanian",false);}}catch{MessageBox.Show("자동 실행 설정을 변경할 수 없어요.");}});}
-L(gen,"아갤 뭐해 백마니안 수정판   "+Version+"    /    한국어\n그룹 대화는 메모리에만 보관하며 그룹을 나가면 지워집니다.",100);
+L(gen,"아갤 뭐해   "+Version+"    /    한국어\n그룹 대화는 메모리에만 보관하며 그룹을 나가면 지워집니다.",100);
 Btn(gen,"대화 기록 지우기",22,181,210,ClearChat);
 Btn(gen,"진단 정보 저장",245,181,210,()=>{using(var f=new SaveFileDialog{FileName="Agyael.txt"})if(f.ShowDialog()==DialogResult.OK)File.WriteAllText(f.FileName,Version+"\r\n"+Environment.OSVersion+"\r\nScreens="+Screen.AllScreens.Length+"\r\nHotkey errors="+notice);});
 L(gen,"계정 전환은 런처의 Google 버튼에서 할 수 있어요.\n프로필과 캐릭터는 이 PC에 저장됩니다.",260);

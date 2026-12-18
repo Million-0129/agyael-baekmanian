@@ -10,7 +10,7 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
-// 백마니안 수정판 · 자동 업데이트
+// 자동 업데이트
 // 공개 GitHub 저장소의 최신 릴리스를 확인한다. 토큰·로그인 없음, 보내는 정보 없음(GitHub에는 접속 IP만 보임).
 // 새 exe는 서명(RSA-SHA256)을 확인한 뒤에만 교체한다. 비밀 열쇠는 배포자 PC에만 있고 여기에는 공개 열쇠만 있다(UpdateKeys).
 // 서명 대상: "agyael-baekmanian\n<버전>\n<exe SHA-256>"  → 예전 버전 파일을 새 버전인 척 올려도 통과하지 못한다.
@@ -18,7 +18,7 @@ partial class Oshi{
 const string UpdateRepo="Million-0129/agyael-baekmanian";
 const string UpdateAsset="Agyael-Baekmanian.exe";
 // 믿는 서명 열쇠(공개 열쇠) 목록. 이 중 하나로 서명된 릴리스만 설치한다.
-// [0] 백마니안(1.02~1.03 배포자)  [1] 원작자(ebuls) — 1.04부터 원작자가 직접 배포
+// [0] 1.02~1.05 배포 열쇠(이전 관리자 보관)  [1] 원작자(ebuls) — 1.04부터 원작자가 직접 배포
 static readonly string[] UpdateKeys={
 "<RSAKeyValue><Modulus>0PhYwnvte7uc+JiS+K/+vbP78/ywt3E2dV4qAEl8m3mTNcw0duEOIK360UeRwNM+dRfIHxyNCFP5EmSDOwmRI1gZTpQrb1NP/vI7I6LVZRK2+jBdnqXVCsv94S6K13FEbN8bJyadtDmgICI0g9CxBnzZ+oHbIJhD0SIDVkOv4zF0RUEQ3ZyFlYojTewaFbl8pa91TZbiWAxWCBpZFwlDrZOEFe3reXPiqnuoeXxDp9KiqQAsNHvnkV5nTvPttRl97+aHA1LYiQFOiticHO+W1lf0tf7AQmxQd+/NHuOvuC7gNGvDFRo05J25ljNnwoGNnnQi/HiaeJwn/qU1tsjruzvAh5uHQ/UbwUX62jDm/HWcT/sMqJrdrjvlqy1QbEaEpb8ETUkJdgWPExaFBNgyDTeddJJW6424l0qxf1g0LpH94cMd+4/jQGCzqqzDgnsloLxkowSca7ohTefoeZepHl0vpzFaShNkX00yXBIhD4NncbAxTCFVC4S6fTW0xuxN</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>",
 "<RSAKeyValue><Modulus>te44o16+v2r/8b0cqO3c3IwVkwsf+CzCyVJbiCWCT+/TJO1CKEUSJ4ui9A5eh9Nc2IJDEscyCKFZvq7i3hPvoKgQcPCqvtONKKUsNE4oJ/8/moNw+sT+H6E7X3nb3xAlEi/EypcPm7CJynjNTtYaExsZsnx/gbgz3jCgTUQnC/UlNvTfVnbqBXuasDs8ulBf7sWISIt5cNDMLp9H9XDPlL738IMb/4wr9a1Elmn1ecHq3Bx4LIPh4g7JSIY9hnhLjJ3WIPVyTNHrykBtFWKA+w3kdSM6l0WEiepPEf6DI2RMD6KWFvlWpUQimlG4uaGqUXxgUFGn2I5Mza0CgKXEUfB9Ayw3xA2uzMG/9wFq/EfS4Y8M6ydON8aw3HJcUT/Z96s0aZNHiEg7W0O53CLkuZTIPXs4pTiPXMxgpw8G71yQjx5KwH2rw9ENPiyh04MIsTahsDpuzKYIwg7SrxXuJIzTPtXjbqeabjBor8yvepwTNVx/XzVhu0Yc0BSYunb5</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>"};

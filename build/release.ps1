@@ -1,4 +1,4 @@
-﻿# 아갤 뭐해 · 백마니안 수정판 릴리스
+﻿# 아갤 뭐해 릴리스
 # 1) 빌드  2) 서명  3) 배포 zip  4) GitHub 릴리스 업로드 (-Upload를 붙였을 때만)
 #
 # 버전은 개발자료\코드\launcher.cs 의 Version 값을 읽는다. 올리기 전에 그 값을 먼저 올려 두자.
@@ -8,16 +8,17 @@
 #
 # 사용:  .\build\release.ps1            빌드·서명·zip까지 (확인용)
 #        .\build\release.ps1 -Upload    위 작업 후 GitHub 릴리스로 올림 (gh 로그인 필요)
-#  A 폴더에는 배포 zip만 새로 놓인다. A의 exe는 앱의 자동 업데이트로(또는 zip을 풀어) 새 버전이 된다.
+#  완성된 배포 zip은 저장소의 빌드결과 폴더에도 복사된다(AGYAEL_OUT으로 바꿀 수 있음).
 param([switch]$Upload, [string]$Notes = "")
 $ErrorActionPreference = "Stop"
 $src     = Split-Path $PSScriptRoot -Parent
 $repo    = "Million-0129/agyael-baekmanian"
 $asset   = "Agyael-Baekmanian.exe"
 $keyFile = Join-Path $env:USERPROFILE ".agyael-baekmanian\sign-private.xml"
-# 배포 폴더(A): 완성된 zip만 여기로 복사한다. exe는 앱을 켜 둔 채로도 릴리스할 수 있게 임시 폴더에서 빌드한다.
-$dropDir = if ($env:AGYAEL_OUT) { $env:AGYAEL_OUT } else { "D:\종합 백업\그림들\2026\A" }
-$exeName = "아갤 뭐해 백마니안 수정판.exe"
+# 완성된 zip을 복사해 둘 폴더. exe는 앱을 켜 둔 채로도 릴리스할 수 있게 임시 폴더에서 빌드한다.
+$dropDir = if ($env:AGYAEL_OUT) { $env:AGYAEL_OUT } else { "$src\빌드결과" }
+New-Item -ItemType Directory -Force $dropDir | Out-Null
+$exeName = "아갤 뭐해.exe"
 
 $m = Select-String -Path "$src\개발자료\코드\launcher.cs" -Pattern 'const string Version="([0-9.]+)"'
 if (-not $m) { throw "launcher.cs에서 Version을 찾지 못했어요." }
@@ -48,7 +49,7 @@ $rsa.Dispose()
 [IO.File]::WriteAllText((Join-Path $stage "$asset.sig"), "$version`n" + [Convert]::ToBase64String($sig))
 
 # 3) 배포 zip (처음 받는 사람용: exe + 글꼴·배경·캐릭터·사용법·진단·아이콘)
-$pkgName = "아갤 뭐해 백마니안 수정판 $version"
+$pkgName = "아갤 뭐해 $version"
 $pkg = Join-Path $stage $pkgName
 New-Item -ItemType Directory -Force $pkg | Out-Null
 # 출력 폴더 안의 소스(저장소) 폴더나 예전 zip이 섞이지 않게, 실행에 필요한 것만 골라 담는다
@@ -67,8 +68,8 @@ Copy-Item $zip (Join-Path $dropDir "$pkgName.zip") -Force
 if ($Upload) {
   $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
   if (-not $gh) { $gh = "C:\Program Files\GitHub CLI\gh.exe" }
-  if (-not $Notes) { $Notes = "아갤 뭐해 백마니안 수정판 $version`n`n처음 받는 분: Agyael-Baekmanian-$version.zip 을 받아 압축을 풀고 실행하세요.`n이미 1.02 이상을 쓰는 분: 앱이 자동으로 알려 줘요." }
-  & $gh release create "v$version" --repo $repo --title "백마니안 수정판 $version" --notes $Notes `
+  if (-not $Notes) { $Notes = "아갤 뭐해 $version`n`n처음 받는 분: Agyael-Baekmanian-$version.zip 을 받아 압축을 풀고 실행하세요.`n이미 1.02 이상을 쓰는 분: 앱이 자동으로 알려 줘요." }
+  & $gh release create "v$version" --repo $repo --title "아갤 뭐해 $version" --notes $Notes `
       (Join-Path $stage $asset) (Join-Path $stage "$asset.sig") $zip
   if ($LASTEXITCODE -ne 0) { throw "릴리스 업로드 실패" }
   "업로드 완료: https://github.com/$repo/releases/tag/v$version"

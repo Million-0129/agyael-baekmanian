@@ -8,7 +8,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Forms;
-// 백마니안 수정판 1.01 · 친구 캐릭터: 그림 주고받기, 산책, 이름표, 던지기
+// 1.01 · 친구 캐릭터: 그림 주고받기, 산책, 이름표, 던지기
 partial class Oshi{
 bool allowThrow,tagsAlways=true;
 

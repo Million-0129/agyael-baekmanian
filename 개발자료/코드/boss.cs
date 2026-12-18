@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-// 백마니안 수정판 1.03 · 입장 연출
+// 1.03 · 입장 연출
 // 그룹에 누가 새로 들어오면, 그 사람의 인사말을 화면 가운데 어두운 띠 위에 크게 띄운다(보스 등장 느낌).
 // 끄면(입장 연출 체크 해제) 그 친구 캐릭터 머리 위 말풍선으로만 알린다. 채팅 내역에는 항상 한 줄 남긴다.
 // 띠는 클릭을 통과시키고 포커스를 가져가지 않는다. 전체 화면 앱(게임·영상) 중에는 띄우지 않는다.

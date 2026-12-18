@@ -3,7 +3,8 @@
 이 저장소에서 AI와 함께 작업할 때 지킬 것. 먼저 `HANDOFF.md`를 읽을 것.
 
 ## 프로젝트
-- Windows 데스크톱 펫 「아갤 뭐해 백마니안 수정판」. C# 5, .NET Framework 4.x, WinForms. 외부 패키지 없음.
+- Windows 데스크톱 펫 「아갤 뭐해」. C# 5, .NET Framework 4.x, WinForms. 외부 패키지 없음.
+- 관리자(원작자)는 ChatGPT로 코드를 받아 직접 덮어쓰고 `빌드하기.cmd`로 빌드한다. 너(AI)는 빌드·실행·배포를 할 수 없다고 가정하고, **소스 파일만** 만들어 준다.
 - 빌드: `build\build.ps1` (Windows 기본 `C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe`).
 - 소스: `개발자료/코드/*.cs`, 모두 `partial class Oshi` 위주.
 
@@ -17,11 +18,21 @@
 7. **비밀 정보 금지.** 서명 비밀 열쇠(`sign-private.xml`), `client_secret.json`, 토큰을 코드·커밋·대화에 붙여 넣지 말 것.
 8. 사용자에게 보이는 문구는 한국어, 짧고 친근하게.
 9. 새 기능은 가능하면 새 `.cs` 파일로(빌드가 `*.cs`를 모두 포함함).
-10. 버전 올릴 때: `launcher.cs`의 `Version`, `Oshi.cs`의 `AssemblyVersion`, `CHANGELOG.md`.
+10. 버전 올릴 때: `launcher.cs`의 `Version`, `Oshi.cs`의 `AssemblyVersion`, `CHANGELOG.md`, `사용법/시작하기.txt` 첫 줄.
+12. 내부 이름 `OshiPocket_Baekmanian`, `Agyael_Baekmanian`, `agyael-baekmanian`, `Agyael-Baekmanian`은 바꾸지 말 것(데이터·자동 실행·자동 업데이트가 이 이름에 묶여 있음). 화면에 보이는 앱 이름은 「아갤 뭐해」.
 
 11. 투명색 `MaskColor`는 빨강=파랑 값을 유지(그래야 투명 부분 클릭이 통과함).
 
+## 답변 형식 (ChatGPT 웹에서 작업할 때)
+- 바꾼 파일은 **파일 전체**를 빠짐없이 준다. `// ...생략`, `// 기존 코드 그대로` 같은 빈칸을 남기지 않는다(덮어쓰면 기능이 사라짐). 파일이 길면 여러 답변에 나눠서라도 전부 준다.
+- 바뀐 파일이 여러 개면 zip으로 묶어 주거나, 파일마다 경로(`개발자료/코드/xxx.cs`)를 먼저 적는다.
+- 처음에 무엇을 어떻게 바꿀지 짧게 설명하고, 끝에 "직접 확인할 것"을 적는다.
+- **기존 코드 스타일을 유지**: 이 프로젝트는 한 줄에 여러 문장을 촘촘히 쓰는 형식이다. 고치지 않는 부분의 줄바꿈·이름을 정리하거나 다시 포맷하지 않는다(무엇이 바뀌었는지 알아보기 어려워짐).
+- 요청받지 않은 기능·파일은 건드리지 않는다.
+- exe·zip을 직접 만들어 주지 않는다. 서명된 exe는 관리자 PC의 `배포하기.cmd`에서만 만들어진다.
+- 빌드 오류를 받으면 오류 줄의 파일·줄 번호를 보고 그 부분만 고친다.
+
 ## 작업 끝에 확인
-- `build\build.ps1`이 경고 없이 빌드되는지.
+- `빌드하기.cmd`(= `build\build.ps1`)가 오류 없이 빌드되는지.
 - 그룹 기능을 건드렸다면 `--profile=A`, `--profile=B`로 두 개 띄워 서로 보이는지.
 - 쉬는 동안 CPU가 크게 늘지 않았는지.

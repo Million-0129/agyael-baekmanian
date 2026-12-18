@@ -5,7 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
-// 백마니안 수정판 1.01 · 티비플 효과: 채팅이 화면 오른쪽에서 왼쪽으로 흘러간다 (니코니코 동화 방식)
+// 1.01 · 티비플 효과: 채팅이 화면 오른쪽에서 왼쪽으로 흘러간다 (니코니코 동화 방식)
 // 메시지마다 작은 투명 창 하나. 마우스는 통과하고 포커스는 가져가지 않는다.
 // 움직임은 모니터 새로고침(보통 60Hz)에 맞춘다: 흐르는 글이 있을 때만 백그라운드 스레드가 DwmFlush로 화면 갱신을 기다렸다가
 // 다음 칸 이동을 UI 스레드에 넘긴다. 글이 다 지나가면 스레드도 끝난다. 동시에 최대 10개까지만 띄운다.
