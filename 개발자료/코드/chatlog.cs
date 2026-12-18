@@ -9,7 +9,7 @@ using System.Windows.Forms;
 // 백마니안 수정판 1.01 · 채팅 내역 창
 // 대화는 메모리에만 최근 200개 보관한다. 창은 닫으면 바로 해제된다.
 partial class Oshi{
-class ChatLine{public string id,name,msg;public DateTime time;public bool mine;}
+class ChatLine{public string id,name,msg;public DateTime time;public bool mine,system;}
 bool chatAvatars=true;
 [DllImport("user32.dll")]static extern bool ReleaseCapture();
 [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr h,int m,IntPtr w,IntPtr l);
@@ -21,6 +21,9 @@ void AddChat(string id,string name,string msg,bool mine){
 var line=new ChatLine{id=id,name=string.IsNullOrWhiteSpace(name)?"익명":name.Trim(),msg=msg,time=DateTime.Now,mine=mine};
 chatLines.Add(line);if(chatLines.Count>200)chatLines.RemoveAt(0);
 if(chatList!=null&&!chatList.IsDisposed){chatList.BeginUpdate();chatList.Items.Add(line);while(chatList.Items.Count>200)chatList.Items.RemoveAt(0);chatList.EndUpdate();chatList.TopIndex=chatList.Items.Count-1;}}
+// 입장·퇴장 같은 안내 줄: 가운데 회색 글씨
+void AddNotice(string text){var line=new ChatLine{name="",msg=text,time=DateTime.Now,system=true};chatLines.Add(line);if(chatLines.Count>200)chatLines.RemoveAt(0);
+if(chatList!=null&&!chatList.IsDisposed){chatList.Items.Add(line);while(chatList.Items.Count>200)chatList.Items.RemoveAt(0);chatList.TopIndex=chatList.Items.Count-1;}}
 void ClearChat(){chatLines.Clear();if(chatList!=null&&!chatList.IsDisposed)chatList.Items.Clear();}
 void ChatHeader(){if(chatHead==null||chatHead.IsDisposed)return;string t=group==null?"참여 중인 그룹 없음":group.name+"  ·  "+group.members.Count+"명";if(chatHead.Text!=t)chatHead.Text=t;}
 void ChatWindow(){
@@ -43,9 +46,10 @@ head.MouseDown+=move;chatHead.MouseDown+=move;
 head.Controls.AddRange(new Control[]{chatHead,minimize,close});
 chatList=new ListBox{Bounds=new Rectangle(1,47,378,435),DrawMode=DrawMode.OwnerDrawVariable,BorderStyle=BorderStyle.None,BackColor=Color.FromArgb(247,248,250),IntegralHeight=false,SelectionMode=SelectionMode.None};
 const int pad=12,maxBubble=250;var flags=TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl;
-chatList.MeasureItem+=(s,e)=>{var l=(ChatLine)chatList.Items[e.Index];var sz=TextRenderer.MeasureText(l.msg,bubbleFont,new Size(maxBubble-20,1000),flags);e.ItemHeight=Math.Min(255,Math.Max(sz.Height+48,chatAvatars&&!l.mine?60:0));};
+chatList.MeasureItem+=(s,e)=>{var l=(ChatLine)chatList.Items[e.Index];if(l.system){e.ItemHeight=30;return;}var sz=TextRenderer.MeasureText(l.msg,bubbleFont,new Size(maxBubble-20,1000),flags);e.ItemHeight=Math.Min(255,Math.Max(sz.Height+48,chatAvatars&&!l.mine?60:0));};
 chatList.DrawItem+=(s,e)=>{if(e.Index<0)return;var l=(ChatLine)chatList.Items[e.Index];var g=e.Graphics;
 using(var bg=new SolidBrush(chatList.BackColor))g.FillRectangle(bg,e.Bounds);
+if(l.system){TextRenderer.DrawText(g,l.msg+"   "+l.time.ToString("HH:mm"),small,new Rectangle(e.Bounds.Left+pad,e.Bounds.Top,e.Bounds.Width-2*pad-SystemInformation.VerticalScrollBarWidth,e.Bounds.Height),Color.Gray,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);return;}
 var sz=TextRenderer.MeasureText(l.msg,bubbleFont,new Size(maxBubble-20,1000),flags);int w=Math.Max(40,sz.Width+20),h=Math.Min(e.Bounds.Height-30,sz.Height+12);
 int face=chatAvatars&&!l.mine?42:0;
 int x=l.mine?e.Bounds.Right-pad-w-SystemInformation.VerticalScrollBarWidth:e.Bounds.Left+pad+face,y=e.Bounds.Top+22;

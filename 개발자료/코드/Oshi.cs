@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("아갤 뭐해")]
 [assembly:System.Reflection.AssemblyProduct("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyVersion("1.0.2.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.3.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -190,7 +190,7 @@ talk=B("",0,0,220,OpenHome,Color.White);talk.Height=56;desk.Controls.Add(talk);
 foreach(var pic in new[]{pet,avatar}){
 pic.SizeMode=PictureBoxSizeMode.Zoom;pic.BackColor=Color.Transparent;pic.Cursor=Cursors.Hand;}
 desk.Controls.Add(pet);pet.Bounds=new Rectangle(30,58,160,160);room.Controls.Add(avatar);avatar.Bounds=new Rectangle(200,32,240,236);
-avatar.Click+=delegate{Speak();};
+avatar.Click+=delegate{RoomSay(PickOne(lines.Text));};
 pet.MouseDown+=Grab;pet.MouseMove+=Pull;pet.MouseUp+=ReleasePet;pet.MouseCaptureChanged+=delegate{if(!pet.Capture)held=false;};
 var menu=new ContextMenuStrip{Font=Font};SetupPet(menu);menu.Items.Add("런처 열기",null,(s,e)=>OpenHome());menu.Items.Add("채팅창 열기    Ctrl+Alt+I",null,(s,e)=>Quick());menu.Items.Add("채팅 내역    Ctrl+Alt+R",null,(s,e)=>ChatWindow());menu.Items.Add("캐릭터 설정",null,(s,e)=>Settings(7));menu.Items.Add(modesMenu);menu.Items.Add("산책 다시 시작",null,(s,e)=>ResumeWalk());menu.Items.Add("숨기기",null,(s,e)=>ToggleDesk());menu.Items.Add("종료",null,(s,e)=>Quit());pet.ContextMenuStrip=menu;
 desk.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;desk.Hide();}};

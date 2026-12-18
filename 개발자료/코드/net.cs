@@ -9,10 +9,13 @@ partial class Party:IDisposable{
 public string toss="";public DateTime tossExpiry;
 // 1.01 확장: 던지기 허용(allow), 캐릭터 그림 해시(sprite), 던진 대상(target).
 // 0.8.0과 호환되도록 6번째 칸(toss) 뒤에 "~확장"으로 붙인다. 0.8.0은 이 칸을 해석하지 못해 무시할 뿐 연결은 유지된다.
-public class Peer{public string toss="";public string id,name,state,msg,seq;public DateTime seen;public IPEndPoint ep;public bool allow;public string sprite="",target="";}
+// 1.03 확장: 인사말(greet, 20자). 확장 칸의 4번째 자리에 UTF-8 → base64url로 붙인다.
+public class Peer{public string toss="";public string id,name,state,msg,seq;public DateTime seen;public IPEndPoint ep;public bool allow;public string sprite="",target="",greet="";}
 public Dictionary<string,Peer> members=new Dictionary<string,Peer>();
 public string name,code,id=Guid.NewGuid().ToString("N"),message="",seq="",status="연결 대기"; public bool host;
-public bool allowToss;public string tossTarget="";
+public bool allowToss;public string tossTarget="",greeting="";
+static string Encode(string s){return Convert.ToBase64String(Encoding.UTF8.GetBytes(s)).TrimEnd('=').Replace('+','-').Replace('/','_');}
+static string Decode(string s){try{s=s.Replace('-','+').Replace('_','/');s=s.PadRight(s.Length+(4-s.Length%4)%4,'=');return Encoding.UTF8.GetString(Convert.FromBase64String(s));}catch{return "";}}
 // 캐릭터 그림: 내 그림(blob)과 받은 그림(id → blob). blob은 "해시|png64|png64|png64"
 public string mySprite="",mySpriteHash="";public Dictionary<string,string> sprites=new Dictionary<string,string>();public int spriteVersion;
 DateTime spriteSent=DateTime.MinValue;int spriteMembers;bool spriteDirty=true;
@@ -35,15 +38,16 @@ using(var aes=Aes.Create())using(var mac=new HMACSHA256(key))using(var sha=SHA25
 int n=buf.Length-32;var tag=mac.ComputeHash(buf,0,n);int diff=0;for(int i=0;i<32;i++)diff|=tag[i]^buf[n+i];if(diff!=0)return null;
 aes.Key=sha.ComputeHash(key);aes.IV=buf.Take(16).ToArray();using(var t=aes.CreateDecryptor())return Encoding.UTF8.GetString(t.TransformFinalBlock(buf,16,n-16));}}
 static string Clean(string s,int max){return new string(s.Where(c=>!char.IsControl(c)).Take(max).ToArray());}
-static string Row(Peer p){return string.Join("\t",p.id,p.name,p.state,p.seq,p.msg)+"\t"+p.toss+"~"+(p.allow?"1":"0")+"."+p.sprite+"."+p.target;}
+static string Row(Peer p){return string.Join("\t",p.id,p.name,p.state,p.seq,p.msg)+"\t"+p.toss+"~"+(p.allow?"1":"0")+"."+p.sprite+"."+p.target+"."+Encode(p.greet);}
 void Read(string s,IPEndPoint ep){var a=s.Split('\t');if((a.Length!=5&&a.Length!=6)||a[0]==id||a[0].Length!=32)return;
 Peer p;if(!members.TryGetValue(a[0],out p)){if(members.Count>=12)return;members[a[0]]=p=new Peer{id=a[0]};}
 p.name=Clean(a[1],15);p.state=Clean(a[2],30);p.seq=Clean(a[3],32);p.msg=Clean(a[4],80);p.seen=DateTime.Now;p.ep=ep;
-p.toss="";p.allow=false;p.sprite="";p.target="";
+p.toss="";p.allow=false;p.sprite="";p.target="";p.greet="";
 if(a.Length==6){var t=a[5].Split('~');p.toss=Clean(t[0],110);
 if(t.Length>1){var x=t[1].Split('.');p.allow=x[0]=="1";
 if(x.Length>1)p.sprite=new string(x[1].Where(char.IsLetterOrDigit).Take(16).ToArray());
-if(x.Length>2)p.target=new string(x[2].Where(char.IsLetterOrDigit).Take(32).ToArray());}}}
+if(x.Length>2)p.target=new string(x[2].Where(char.IsLetterOrDigit).Take(32).ToArray());
+if(x.Length>3&&x[3].Length<=120)p.greet=Clean(Decode(x[3]),20);}}}
 // 그림 메시지: "I\n주인id\nblob" (blob 최대 18000자, 해시가 맞아야 받는다)
 const int SpriteMax=18000;
 bool TakeSprite(string owner,string blob){
@@ -59,7 +63,7 @@ DateTime expires;public void Chat(string s){expires=DateTime.Now.AddSeconds(3);m
 public void Pulse(string nick,string state){
 var now=DateTime.Now;if(now>expires){seq="";message="";}
 bool tossing=now<tossExpiry;
-members[id]=new Peer{id=id,name=Clean(nick,15),state=Clean(state,30),seq=seq,msg=message,toss=tossing?toss:"",target=tossing?tossTarget:"",allow=allowToss,sprite=mySpriteHash,seen=now};
+members[id]=new Peer{id=id,name=Clean(nick,15),state=Clean(state,30),seq=seq,msg=message,toss=tossing?toss:"",target=tossing?tossTarget:"",allow=allowToss,sprite=mySpriteHash,greet=Clean(greeting,20),seen=now};
 foreach(var k in members.Where(k=>(now-k.Value.seen).TotalSeconds>(Online?10:6)).Select(k=>k.Key).ToArray()){members.Remove(k);if(sprites.Remove(k))spriteVersion++;}
 if(Online){Remote(now);return;}
 for(int i=0;i<48&&udp.Available>0;i++)try{

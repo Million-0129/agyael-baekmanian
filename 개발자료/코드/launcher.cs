@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 // 백마니안 수정판 1.01 · 런처(메인 창) 하단 배치
 partial class Oshi{
-const string Version="1.02";
+const string Version="1.03";
 static readonly Rectangle Card=new Rectangle(20,390,640,258);
 WalkPreview preview;Timer previewTimer=new Timer{Interval=140};
 int previewX,previewDir=-1,previewStep;
@@ -18,13 +18,14 @@ return s.Length>20?s.Substring(0,char.IsHighSurrogate(s[19])?19:20):s;}
 void BuildLauncher(){
 var small=new Font(Face,9);
 Controls.Add(new Label{Text="당신의 이름은...",Font=small,ForeColor=Color.DimGray,Bounds=new Rectangle(32,398,150,20)});
-Controls.Add(new Label{Text="당신의 소갯말은...",Font=small,ForeColor=Color.DimGray,Bounds=new Rectangle(194,398,220,20)});
+Controls.Add(new Label{Text="당신의 인사말은...",Font=small,ForeColor=Color.DimGray,Bounds=new Rectangle(194,398,220,20)});
 nick=new TextBox{Bounds=new Rectangle(32,420,150,28),MaxLength=15};
 lines=new TextBox{Bounds=new Rectangle(194,420,232,28),MaxLength=20};
 Controls.AddRange(new Control[]{nick,lines});
-// 저장 버튼 대신 입력을 마치면 자동 저장, 소갯말에서 Enter를 누르면 저장 후 말하기
+// 저장 버튼 대신 입력을 마치면 자동 저장. 인사말에서 Enter를 누르면 저장하고 런처 방 안의 캐릭터가 말한다
+// 인사말은 그룹에도 전해져서, 내가 방에 들어가면 친구들 화면에 입장 연출로 뜬다
 nick.Leave+=delegate{Save();};lines.Leave+=delegate{Save();};
-lines.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Save();Speak();}};
+lines.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Save();RoomSay(PickOne(lines.Text));}};
 nick.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Save();}};
 var big=new Font(Face,12);
 foreach(var t in new[]{Tuple.Create("시스템 설정",440,1),Tuple.Create("캐릭터 설정",550,7)}){

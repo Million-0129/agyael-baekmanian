@@ -31,10 +31,10 @@ string notice="";
 [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr h,int id);
 Keys[] keys={Keys.H,Keys.M,Keys.Up,Keys.Down,Keys.Left,Keys.Right,Keys.I,Keys.R};
 string cfg{get{return Path.Combine(root,"settings.txt");}}
-void SaveSettings(){File.WriteAllLines(cfg,new[]{edge,screen,seconds,volume,opacity,scale,quiet?1:0,pixels,chatBubble?1:0,chatSound?1:0,share?1:0,allowThrow?1:0,tagsAlways?1:0,chatAvatars?1:0,danmaku?1:0,autoUpdate?1:0}.Select(x=>x.ToString()));}
+void SaveSettings(){File.WriteAllLines(cfg,new[]{edge,screen,seconds,volume,opacity,scale,quiet?1:0,pixels,chatBubble?1:0,chatSound?1:0,share?1:0,allowThrow?1:0,tagsAlways?1:0,chatAvatars?1:0,danmaku?1:0,autoUpdate?1:0,bossIntro?1:0}.Select(x=>x.ToString()));}
 void InitSettings(){
 ReadStyle();
-try{var a=File.ReadAllLines(cfg).Select(int.Parse).ToArray();if((a.Length==7||a.Length==8||a.Length==10||a.Length==13||a.Length==14||a.Length==15||a.Length==16)&&a[0]>=0&&a[0]<=4&&a[1]>=0&&a[1]<=Screen.AllScreens.Length&&a[2]>=1&&a[2]<=30&&a[3]>=0&&a[3]<=100&&a[4]>=20&&a[4]<=100&&a[5]>=70&&a[5]<=140){edge=a.Length==7&&a[0]==0?2:a[0];screen=a[1];if(a.Length>=10){chatBubble=a[8]==1;chatSound=a[9]==1;}if(a.Length>=13){share=a[10]==1;allowThrow=a[11]==1;tagsAlways=a[12]==1;}if(a.Length>=14)chatAvatars=a[13]==1;if(a.Length>=15)danmaku=a[14]==1;if(a.Length>=16)autoUpdate=a[15]==1;if(a.Length>=8&&a[7]>=24&&a[7]<=160)pixels=a[7];seconds=a[2];volume=a[3];opacity=a[4];scale=a[5];quiet=a[6]==1;}}catch{}
+try{var a=File.ReadAllLines(cfg).Select(int.Parse).ToArray();if((a.Length==7||a.Length==8||a.Length==10||a.Length==13||a.Length==14||a.Length==15||a.Length==16||a.Length==17)&&a[0]>=0&&a[0]<=4&&a[1]>=0&&a[1]<=Screen.AllScreens.Length&&a[2]>=1&&a[2]<=30&&a[3]>=0&&a[3]<=100&&a[4]>=20&&a[4]<=100&&a[5]>=70&&a[5]<=140){edge=a.Length==7&&a[0]==0?2:a[0];screen=a[1];if(a.Length>=10){chatBubble=a[8]==1;chatSound=a[9]==1;}if(a.Length>=13){share=a[10]==1;allowThrow=a[11]==1;tagsAlways=a[12]==1;}if(a.Length>=14)chatAvatars=a[13]==1;if(a.Length>=15)danmaku=a[14]==1;if(a.Length>=16)autoUpdate=a[15]==1;if(a.Length>=17)bossIntro=a[16]==1;if(a.Length>=8&&a[7]>=24&&a[7]<=160)pixels=a[7];seconds=a[2];volume=a[3];opacity=a[4];scale=a[5];quiet=a[6]==1;}}catch{}
 FitPet(pixels);ApplyLook();
 if(!noTracking)for(int i=0;i<keys.Length;i++)if(!RegisterHotKey(Handle,700+i,0x4003,(uint)keys[i]))notice+=" "+keys[i];
 FormClosing+=delegate{if(!noTracking)for(int i=0;i<keys.Length;i++)UnregisterHotKey(Handle,700+i);StopTone();LeaveGroup();if(quick!=null)quick.Dispose();if(options!=null)options.Dispose();};}
@@ -118,7 +118,7 @@ async void TaskSound(byte[] bytes){try{await System.Threading.Tasks.Task.Run(()=
 void Network(){PollRooms();
 if(group==null)return;
 if(group.Online&&!sync.Enabled)sync.Start();
-try{group.allowToss=allowThrow;group.SetSprite(MySprite());group.Pulse(nick.Text,share?(StatusLine(true).EndsWith(" 사용 중")?"앱 사용 중":StatusLine(true)):"");
+try{group.allowToss=allowThrow;group.greeting=lines.Text;group.SetSprite(MySprite());group.Pulse(nick.Text,share?(StatusLine(true).EndsWith(" 사용 중")?"앱 사용 중":StatusLine(true)):"");
 RememberGroup();ChatHeader();var caption=group.name+"   ·   "+group.status+"   ·   "+group.members.Count+"/12명\n"+string.Join("   ",group.members.Values.Select(p=>p.name+(p.id==group.id?" (나)":"")));
 if(info.Text!=caption)info.Text=caption;
 foreach(var k in friends.Keys.Where(k=>!group.members.ContainsKey(k)).ToArray()){friends[k].Dispose();friends.Remove(k);airborne.Remove(k);}
@@ -127,6 +127,7 @@ bool fresh=p.seq!=""&&(!seenMsg.ContainsKey(p.id)||seenMsg[p.id]!=p.seq);
 if(fresh){seenMsg[p.id]=p.seq;AddChat(p.id,p.name,p.msg,p.id==group.id);FlyComment(p.msg,p.id==group.id);}
 if(p.id==group.id){if(fresh)ChatNotice(p,pet);continue;}
 ShowFriend(p,fresh);if(fresh)ChatNotice(p,friends[p.id].Controls[1]);}
+Entrances();
 if(pops.Count>0)UpdatePops();}catch{info.Text="연결 오류 · 같은 네트워크인지 확인하세요.";}}
 TabPage Page(string s){var p=new TabPage(s){BackColor=BackColor,AutoScroll=true};tabs.TabPages.Add(p);return p;}
 T Place<T>(Control p,T c,int x,int y,int w,int h)where T:Control{c.Bounds=new Rectangle(x,y,w,h);p.Controls.Add(c);return c;}
@@ -177,9 +178,10 @@ connection.SelectedIndexChanged+=delegate{StopNear();guide.Visible=connection.Se
 Check(g,"활동 공유  ·  직접 쓴 상태 또는 활동 분류만 공유 (탭 제목 제외)",261,share,b=>{share=b;SaveSettings();});
 Btn(g,"채팅 내역 창 열기",22,299,250,ChatWindow);Btn(g,"채팅창 열기  ·  Ctrl+Alt+I",284,299,323,Quick);
 L(g,"재실행 시 자동 연결됩니다. 그룹 나가기를 누르면 저장된 연결이 지워져요.\n공개 중계는 연결이 불안정할 수 있어요. 민감한 내용은 보내지 마세요.",444);
-var bubbleOpt=Place(g,new CheckBox{Text="채팅 말풍선",Checked=chatBubble},22,491,172,30);
+var bubbleOpt=Place(g,new CheckBox{Text="채팅 말풍선",Checked=chatBubble},22,491,128,30);
 bubbleOpt.CheckedChanged+=delegate{chatBubble=bubbleOpt.Checked;if(!chatBubble)ClearPops();SaveSettings();};
-var flyOpt=Place(g,new CheckBox{Text="티비플 효과",Checked=danmaku},201,491,190,30);flyOpt.CheckedChanged+=delegate{danmaku=flyOpt.Checked;SaveSettings();if(danmaku)FlyComment("채팅이 화면을 가로질러 흘러가요",false,true);};
+var flyOpt=Place(g,new CheckBox{Text="티비플 효과",Checked=danmaku},152,491,124,30);flyOpt.CheckedChanged+=delegate{danmaku=flyOpt.Checked;SaveSettings();if(danmaku)FlyComment("채팅이 화면을 가로질러 흘러가요",false,true);};
+var bossOpt=Place(g,new CheckBox{Text="입장 연출",Checked=bossIntro},280,491,140,30);bossOpt.CheckedChanged+=delegate{bossIntro=bossOpt.Checked;SaveSettings();if(bossIntro&&!quiet)QueueBoss(OneGreeting(lines.Text,rng),nick.Text);};
 Btn(g,"알림 미리보기",425,487,182,()=>{if(quiet){MessageBox.Show("시스템 설정 → 표시 탭의 조용히 모드를 해제하세요.");return;}if(!desk.Visible)ToggleDesk();ChatNotice(new Party.Peer{id=group==null?"preview":group.id,name=nick.Text,msg="지금 뭐 해?"},pet);if(danmaku)FlyComment("지금 뭐 해?",true,true);});
 var d=Page("  표시  ");
 silent=Check(d,"조용히 모드  ·  대사와 알림음 숨김",14,quiet,b=>{quiet=b;if(b)StopTone();until=DateTime.MinValue;Status();SaveSettings();});
