@@ -6,7 +6,8 @@ using System.Windows.Forms;
 using System.Runtime.InteropServices;
 
 partial class Oshi {
-static readonly Color MaskColor=Color.FromArgb(1,2,3);
+// 투명색. 빨강=파랑이어야 투명 부분 클릭이 뒤 창으로 통과한다(Windows 색 키 판정 특성).
+static readonly Color MaskColor=Color.FromArgb(1,2,1);
 sealed class PixelPet:PictureBox{
 Bitmap buffer;
 int[] rgba;

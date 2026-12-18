@@ -19,6 +19,8 @@
 9. 새 기능은 가능하면 새 `.cs` 파일로(빌드가 `*.cs`를 모두 포함함).
 10. 버전 올릴 때: `launcher.cs`의 `Version`, `Oshi.cs`의 `AssemblyVersion`, `CHANGELOG.md`.
 
+11. 투명색 `MaskColor`는 빨강=파랑 값을 유지(그래야 투명 부분 클릭이 통과함).
+
 ## 작업 끝에 확인
 - `build\build.ps1`이 경고 없이 빌드되는지.
 - 그룹 기능을 건드렸다면 `--profile=A`, `--profile=B`로 두 개 띄워 서로 보이는지.
