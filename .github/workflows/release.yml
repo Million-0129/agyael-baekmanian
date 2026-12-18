@@ -1,0 +1,55 @@
+# 배포: 빌드 → 서명 → GitHub 릴리스. 올라가면 1.02 이상 사용자 앱에 업데이트 알림이 간다.
+# 서명 열쇠는 저장소 Secrets의 SIGN_KEY에만 있다. 이 파일이나 저장소에 열쇠를 적지 말 것.
+name: 2. 배포하기
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: 바뀐 점 (업데이트 설명, 비워도 됨)
+        required: false
+        type: string
+      dry_run:
+        description: 연습만 하기 (사람들에게 보내지 않음)
+        required: false
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    name: 배포
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 버전 확인
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: ./build/ci-version.ps1
+      - name: 글꼴 준비
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./build/ci-font.ps1
+      - name: 빌드 확인
+        shell: pwsh
+        run: ./build/ci-build.ps1
+      - name: 빌드·서명·배포
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGN_KEY: ${{ secrets.SIGN_KEY }}
+          NOTES: ${{ inputs.notes }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: ./build/ci-release.ps1

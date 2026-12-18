@@ -1,0 +1,31 @@
+# 시험 빌드: 사람들에게 배포하지 않고 exe만 만들어 본다. 서명 열쇠를 쓰지 않는다.
+name: 1. 시험 빌드
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: 시험 빌드
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: 소스 받기
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 글꼴 준비
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./build/ci-font.ps1
+      - name: 빌드
+        shell: pwsh
+        run: ./build/ci-build.ps1
+      - name: 시험용 파일 올리기
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 아갤뭐해-시험빌드
+          path: 빌드결과
+          if-no-files-found: error
+          retention-days: 14

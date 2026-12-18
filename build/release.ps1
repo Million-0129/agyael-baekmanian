@@ -46,6 +46,16 @@ $rsa = New-Object Security.Cryptography.RSACryptoServiceProvider
 $rsa.FromXmlString([IO.File]::ReadAllText($keyFile))
 $sig = $rsa.SignData($msg, [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)
 $rsa.Dispose()
+# 앱이 믿는 공개 열쇠(updater.cs의 UpdateKeys)로 서명을 다시 확인한다. 안 맞는 열쇠로 배포하면 아무도 업데이트를 못 받는다.
+$trusted = $false
+foreach ($k in [regex]::Matches([IO.File]::ReadAllText("$src\개발자료\코드\updater.cs"), '<RSAKeyValue>.*?</RSAKeyValue>')) {
+  $pub = New-Object Security.Cryptography.RSACryptoServiceProvider
+  $pub.FromXmlString($k.Value)
+  if ($pub.VerifyData($msg, $sig, [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)) { $trusted = $true }
+  $pub.Dispose()
+}
+if (-not $trusted) { throw "이 서명 열쇠는 앱이 믿는 열쇠가 아니에요. 배포를 멈췄어요." }
+"서명 확인 완료"
 [IO.File]::WriteAllText((Join-Path $stage "$asset.sig"), "$version`n" + [Convert]::ToBase64String($sig))
 
 # 3) 배포 zip (처음 받는 사람용: exe + 글꼴·배경·캐릭터·사용법·진단·아이콘)
@@ -69,7 +79,8 @@ if ($Upload) {
   $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
   if (-not $gh) { $gh = "C:\Program Files\GitHub CLI\gh.exe" }
   if (-not $Notes) { $Notes = "아갤 뭐해 $version`n`n처음 받는 분: Agyael-Baekmanian-$version.zip 을 받아 압축을 풀고 실행하세요.`n이미 1.02 이상을 쓰는 분: 앱이 자동으로 알려 줘요." }
-  & $gh release create "v$version" --repo $repo --title "아갤 뭐해 $version" --notes $Notes `
+  $target = if ($env:GITHUB_SHA) { @("--target", $env:GITHUB_SHA) } else { @() }   # GitHub에서 배포하면 빌드한 소스를 정확히 가리킨다
+  & $gh release create "v$version" --repo $repo @target --title "아갤 뭐해 $version" --notes $Notes `
       (Join-Path $stage $asset) (Join-Path $stage "$asset.sig") $zip
   if ($LASTEXITCODE -ne 0) { throw "릴리스 업로드 실패" }
   "업로드 완료: https://github.com/$repo/releases/tag/v$version"
