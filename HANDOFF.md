@@ -11,49 +11,32 @@ ChatGPT와 같이 작업한다면 이 문서와 `AGENTS.md`를 먼저 읽히세�
 - 배포: GitHub Releases (`Million-0129/agyael-baekmanian`). 1.02부터 앱이 스스로 새 버전을 확인하고, **서명이 맞을 때만** 교체함.
 - 지향점: 지인끼리 쓰는 가벼운 데스크톱 펫. **메모리·CPU를 적게 쓰고 편한 것이 최우선.**
 
-## 2. 처음 세팅 (원작자 PC, 한 번만)
-1. 설치 (PowerShell에 한 줄씩)
-   ```powershell
-   winget install --id GitHub.cli -e
-   winget install --id Git.Git -e
-   ```
-   Git 대신 GitHub Desktop을 써도 돼요. Git이 없으면 배포하기.cmd가 소스 올리기만 건너뛰어요.
-2. 저장소 받기: GitHub Desktop의 Clone 또는
-   ```powershell
-   git clone https://github.com/Million-0129/agyael-baekmanian.git
-   ```
-3. 글꼴 넣기: 전달받은 `ChosunGu.TTF`를 저장소의 `글꼴` 폴더에 복사 (저장소에는 없음, `.gitignore`로 제외됨)
-4. 서명 열쇠 넣기: 전달받은 `sign-private.xml`을 아래 위치에 둠 (폴더 없으면 만들기)
-   ```
-   %USERPROFILE%\.agyael-baekmanian\sign-private.xml
-   ```
-   이 파일은 **절대 저장소·채팅·ChatGPT·클라우드 공유 폴더에 올리지 말 것.** USB 등 오프라인 백업 권장.
-5. 저장소 폴더의 **`빌드하기.cmd`** 더블클릭 → `빌드결과` 폴더에 `아갤 뭐해.exe`가 생기면 성공.
+## 2. 고치고 배포하는 법 (GitHub 사이트만 사용)
+설치 없이 하는 자세한 순서는 **`처음부터_설명서.md`**. 요약:
+1. Code → Download ZIP을 ChatGPT에 첨부하고 `ChatGPT_시작_프롬프트.txt`를 붙여 넣기
+2. GPT가 준 파일을 Add file → Upload files로 올리기 (폴더째 끌어다 놓기)
+3. Actions → **1. 시험 빌드** → 결과 exe로 시험
+4. Actions → **2. 배포하기** → 빌드·서명·릴리스까지 자동
 
-## 3. ChatGPT로 고치는 흐름
-1. 저장소 폴더를 zip으로 묶어 ChatGPT에 올림 (전달받은 `ChatGPT에 올릴 소스.zip`이 첫 번째 것)
-   - `빌드결과`, `.git`, 글꼴, 서명 열쇠는 넣지 않기
-2. `ChatGPT_시작_프롬프트.txt` 내용을 붙여 넣고, 하고 싶은 걸 말하기
-3. GPT가 준 **바뀐 파일 전체**를 저장소의 같은 자리에 덮어쓰기
-4. `빌드하기.cmd` → 오류가 나면 오류 줄을 그대로 GPT에 보여 주기
-5. `빌드결과\아갤 뭐해.exe`로 직접 써 보기 (그룹 기능은 11번처럼 두 개 띄워서)
-6. 괜찮으면 버전 올리고 배포(4번)
+GPT가 자주 하는 실수: C# 6 이상 문법을 씀(`$"..."` 등) → 빌드 오류. 파일 일부만 주면서 나머지를 "...생략"으로 비움 → 기능이 사라짐. 예전 소스를 바탕으로 만들어 최근 변경을 되돌림 → 매번 최신 zip으로 시작하기.
 
-GPT가 자주 하는 실수: C# 6 이상 문법을 씀(`$"..."` 등) → 빌드 오류. 파일 일부만 주면서 나머지를 "...생략"으로 비움 → 기능이 사라짐. AGENTS.md에 막아 두었지만 결과를 한 번 훑어보기.
+### 버전을 올릴 때 같이 바꾸는 곳
+- `개발자료/코드/launcher.cs`의 `const string Version` (예 1.07). **이 값이 안 올라가면 배포가 멈춤.**
+- `개발자료/코드/Oshi.cs`의 `AssemblyVersion` (예 1.0.7.0)
+- `CHANGELOG.md`, `사용법/시작하기.txt` 첫 줄
 
-## 4. 새 버전 내는 법
-1. `개발자료\코드\launcher.cs`의 `const string Version="1.06";` 숫자 올리기 (예 1.07)
-2. `개발자료\코드\Oshi.cs`의 `AssemblyVersion("1.0.6.0")`도 같이 올리기 (파일 속성 표시용)
-3. `CHANGELOG.md`에 바뀐 점 적기, `사용법\시작하기.txt` 맨 윗줄 버전도 고치기
-4. **`배포하기.cmd`** 더블클릭 → 버전 확인 후 `y`
-   - 빌드 → 서명 → zip → GitHub 릴리스 업로드 → (Git이 있으면) 소스 커밋·푸시까지 자동
-   - 처음 한 번은 GitHub 로그인 창이 뜸
-   - 임시 폴더에서 빌드하므로 앱을 켜 둔 채로도 됨. 완성 zip은 `빌드결과`에도 복사됨
-   - 올라가는 파일: `Agyael-Baekmanian.exe`, `Agyael-Baekmanian.exe.sig`, `Agyael-Baekmanian-<버전>.zip`
-   - **이 세 파일 이름은 앱 코드와 맞물려 있어서 바꾸면 자동 업데이트가 멈춤.**
-5. 몇 분 뒤 이전 버전 앱에서 런처 오른쪽 아래 「새 버전」이 뜨는지 확인
+## 3. 자동 배포가 도는 방식
+- `.github/workflows/test-build.yml`(시험 빌드, 열쇠 안 씀), `release.yml`(배포, main에서만). 둘 다 버튼을 눌러야만 돌아감.
+- `build/ci-*.ps1`: 버전 확인, 글꼴 준비(최신 배포 zip에서 꺼내고 해시 확인), 빌드, 서명·배포.
+- 서명 열쇠는 저장소 Settings → Secrets and variables → Actions의 **`SIGN_KEY`** (원작자 전용 열쇠 XML 전체). 저장소 주인이 넣음. 저장 후에는 다시 볼 수 없으니 원본 백업은 저장소 주인이 오프라인으로 보관.
+- 배포 직전에 `UpdateKeys`의 공개 열쇠로 서명을 다시 확인함. 안 맞으면 배포하지 않음.
+- 쓰기 권한이 있는 사람은 워크플로를 바꿔 열쇠를 빼낼 수도 있음 → 협업자는 믿는 사람만, 모두 2단계 인증.
 
-PowerShell로 직접 하려면: `.\build\build.ps1`, `.\build\release.ps1`(확인용), `.\build\release.ps1 -Upload`
+## 4. PC에서 직접 하기 (선택)
+- `빌드하기.cmd`: `빌드결과` 폴더에 exe 생성. 글꼴 `ChosunGu.TTF`는 배포 zip에서 꺼내 `글꼴` 폴더에 넣어 두기.
+- `배포하기.cmd`: GitHub CLI(`winget install --id GitHub.cli -e`)와 `%USERPROFILE%\.agyael-baekmanian\sign-private.xml`이 있는 PC에서만 동작. Git이 있으면 소스 커밋·푸시도 함.
+- 열쇠 파일은 **저장소 파일·채팅·ChatGPT에 절대 올리지 않기.** 공개 저장소라 누구나 받을 수 있게 됨. (`SIGN_KEY` Secrets만 예외)
+- 릴리스 파일 이름 `Agyael-Baekmanian.exe`, `Agyael-Baekmanian.exe.sig`, `Agyael-Baekmanian-<버전>.zip`은 앱 코드와 맞물려 있어서 바꾸면 자동 업데이트가 멈춤.
 
 ## 5. 자동 업데이트·서명 구조 (중요)
 - 앱(`updater.cs`)이 시작 15초 뒤, 이후 12시간마다 `api.github.com/repos/Million-0129/agyael-baekmanian/releases/latest`를 확인 (로그인·토큰 없음).
@@ -63,7 +46,7 @@ PowerShell로 직접 하려면: `.\build\build.ps1`, `.\build\release.ps1`(확�
   → 예전 버전 파일을 새 버전인 척 올려도 통과 못 함.
 - 앱이 믿는 공개 열쇠는 `updater.cs`의 `UpdateKeys` 배열:
   - `[0]` 1.02~1.05를 배포한 열쇠 (이전 관리자 PC에만 있음, 비상용)
-  - `[1]` 원작자 전용 열쇠 (1.04에서 추가, 전달받은 것)
+  - `[1]` 원작자 전용 열쇠 (1.04에서 추가, 저장소 Secrets의 `SIGN_KEY`)
 - **열쇠를 바꾸고 싶으면**: 새 공개 열쇠를 `UpdateKeys`에 추가한 버전을 *기존 열쇠로* 서명해 배포 → 모두 업데이트된 뒤 예전 열쇠를 빼면 됨.
 - **열쇠를 잃어버리면**: 기존 사용자는 자동 업데이트가 안 됨 → 새 zip을 직접 받아야 함. 백업 필수.
 - **열쇠가 유출되면**: 누군가 가짜 업데이트를 만들 수 있음 → 즉시 새 열쇠로 바꾸는 버전을 배포하고 유출된 열쇠를 `UpdateKeys`에서 빼기.
@@ -86,7 +69,10 @@ PowerShell로 직접 하려면: `.\build\build.ps1`, `.\build\release.ps1`(확�
 ```
 README.md / HANDOFF.md / AGENTS.md / CHANGELOG.md
 ChatGPT_시작_프롬프트.txt   ChatGPT에 처음 붙여 넣을 글
-빌드하기.cmd / 배포하기.cmd   더블클릭용
+처음부터_설명서.md   사이트만으로 고치고 배포하는 순서
+.github/workflows/   GitHub의 시험 빌드·배포 버튼
+build/ci-*.ps1       위 버튼이 쓰는 스크립트
+빌드하기.cmd / 배포하기.cmd   PC에서 직접 할 때 쓰는 더블클릭용
 build/build.ps1      빌드 (csc.exe), 실행용 폴더 복사 → 빌드결과\
 build/release.ps1    빌드·서명·zip·업로드
 build/res/           exe에 내장되는 그림 (기본 고양이, 방 배경 등)
