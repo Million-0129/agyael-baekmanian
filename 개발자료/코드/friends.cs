@@ -40,18 +40,21 @@ if(im.Width<1||im.Height<1||im.Width>64||im.Height>64)throw new InvalidDataExcep
 
 // ── 친구 캐릭터 창 ──
 sealed class FriendWindow:PetWindow{
-public Label tag;public PictureBox pic;public string blob;public bool allow,grabbed;
+public Label tag,stateTag;public Font nameFont,stateFont;public PictureBox pic;public string blob;public bool allow,grabbed;
 public Image idle;public Image[] left=new Image[2],right=new Image[2];public bool walks,owned;
 public double x;public int dir=-1,tickCount,rest;
 public void Free(){if(owned){foreach(var im in new[]{idle,left[0],left[1],right[0],right[1]})if(im!=null)im.Dispose();}owned=false;idle=null;left=new Image[2];right=new Image[2];walks=false;}
-protected override void Dispose(bool disposing){if(disposing){if(pic!=null)pic.Image=null;Free();}base.Dispose(disposing);}
+protected override void Dispose(bool disposing){if(disposing){if(pic!=null)pic.Image=null;Free();}base.Dispose(disposing);
+if(disposing){if(nameFont!=null)nameFont.Dispose();if(stateFont!=null)stateFont.Dispose();nameFont=stateFont=null;}}
 }
 FriendWindow Friend(Party.Peer p){
 Form f;if(friends.TryGetValue(p.id,out f))return (FriendWindow)f;
 var v=new FriendWindow{Passive=true,Icon=Icon,FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,BackColor=MaskColor,TransparencyKey=MaskColor,StartPosition=FormStartPosition.Manual,ClientSize=new Size(148,94),Opacity=desk.Opacity};
-v.tag=new Label{BackColor=Color.White,ForeColor=ForeColor,BorderStyle=BorderStyle.FixedSingle,TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false,Font=new Font(Face,9),Visible=false};
+v.nameFont=new Font(Face,9);v.stateFont=new Font(Face,8);
+v.stateTag=new Label{BackColor=Color.White,ForeColor=Color.DimGray,TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false,AutoEllipsis=true,Font=v.stateFont,Visible=false};
+v.tag=new Label{BackColor=Color.White,ForeColor=ForeColor,BorderStyle=BorderStyle.FixedSingle,TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false,AutoEllipsis=true,Font=v.nameFont,Visible=false};
 v.pic=new PixelPet{Bounds=new Rectangle(56,58,36,36),SizeMode=PictureBoxSizeMode.Zoom};
-v.Controls.Add(v.tag);v.Controls.Add(v.pic);
+v.Controls.Add(v.tag);v.Controls.Add(v.pic);v.Controls.Add(v.stateTag);
 DefaultLook(v);
 var a=Screen.FromControl(desk).WorkingArea;v.x=a.Left+rng.Next(Math.Max(1,a.Width-v.Width));v.dir=rng.Next(2)==0?-1:1;v.Location=new Point((int)v.x,FriendY(a,v));
 string id=p.id;
@@ -73,11 +76,17 @@ int FriendY(Rectangle a,Form v){return edge==1?a.Top:a.Bottom-v.Height;}
 void ShowFriend(Party.Peer p,bool fresh){
 var v=Friend(p);v.allow=p.allow;
 string blob;ApplySprite(v,group.sprites.TryGetValue(p.id,out blob)?blob:null);
-string text=p.name+(string.IsNullOrEmpty(p.state)?"":"\n"+p.state);
-if(v.tag.Text!=text){v.tag.Text=text;var sz=TextRenderer.MeasureText(text,v.tag.Font);int w=Math.Min(146,sz.Width+14),h=sz.Height+8;v.tag.SetBounds((148-w)/2,56-h,w,h);}
+string state=p.state??"";
+if(v.tag.Text!=p.name||v.stateTag.Text!=state){
+v.tag.Text=p.name;v.stateTag.Text=state;
+var nameSize=TextRenderer.MeasureText(p.name,v.nameFont);var stateSize=TextRenderer.MeasureText(state,v.stateFont);
+int w=Math.Min(146,nameSize.Width+14),h=Math.Min(28,nameSize.Height+8);
+int sw=Math.Min(146,stateSize.Width+12),sh=Math.Min(55-h,stateSize.Height+4);
+v.tag.SetBounds((148-w)/2,56-h,w,h);v.stateTag.SetBounds((148-sw)/2,55-h-sh,sw,sh);}
 bool hover=v.pic.Bounds.Contains(v.PointToClient(Cursor.Position));
-v.tag.Visible=!fresh&&!pops.ContainsKey(p.id)&&!v.grabbed&&!airborne.ContainsKey(p.id)&&(tagsAlways||hover);
 TakeFlight(p);
+bool showTag=!fresh&&!pops.ContainsKey(p.id)&&!v.grabbed&&!airborne.ContainsKey(p.id)&&(tagsAlways||hover);
+v.tag.Visible=showTag;v.stateTag.Visible=showTag&&state.Length>0;
 if(v.Visible!=desk.Visible)v.Visible=desk.Visible;}
 
 // 친구 산책: 내 화면 작업표시줄(또는 상단) 줄을 따라 각자 걷는다. 초당 약 15번.
@@ -102,8 +111,8 @@ var dest=new Point((int)v.x,FriendY(a,v));if(v.Location!=dest)v.Location=dest;}}
 Point friendOffset;List<KeyValuePair<long,Point>> friendTrail=new List<KeyValuePair<long,Point>>();
 void GrabFriend(string id,MouseEventArgs e){
 if(e.Button!=MouseButtons.Left)return;Form f;if(!friends.TryGetValue(id,out f))return;var v=(FriendWindow)f;
-if(!v.allow){Say(v.tag.Text.Split('\n')[0]+" 님은 던지기를 허용하지 않았어요.");return;}
-airborne.Remove(id);v.grabbed=true;v.tag.Visible=false;v.pic.SizeMode=PictureBoxSizeMode.Zoom;v.pic.SetBounds(56,58,36,36);
+if(!v.allow){Say(v.tag.Text+" 님은 던지기를 허용하지 않았어요.");return;}
+airborne.Remove(id);v.grabbed=true;v.tag.Visible=false;v.stateTag.Visible=false;v.pic.SizeMode=PictureBoxSizeMode.Zoom;v.pic.SetBounds(56,58,36,36);
 var c=Cursor.Position;friendOffset=new Point(c.X-v.Left,c.Y-v.Top);friendTrail.Clear();friendTrail.Add(new KeyValuePair<long,Point>(watch.ElapsedMilliseconds,c));}
 void PullFriend(string id,MouseEventArgs e){
 Form f;if(!friends.TryGetValue(id,out f))return;var v=(FriendWindow)f;if(!v.grabbed||e.Button!=MouseButtons.Left)return;

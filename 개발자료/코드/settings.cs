@@ -119,7 +119,7 @@ void Network(){PollRooms();
 if(group==null)return;
 if(group.Online&&!sync.Enabled)sync.Start();
 try{group.allowToss=allowThrow;group.greeting=lines.Text;group.SetSprite(MySprite());group.Pulse(nick.Text,share?(StatusLine(true).EndsWith(" 사용 중")?"앱 사용 중":StatusLine(true)):"");
-RememberGroup();ChatHeader();var caption=group.name+"   ·   "+group.status+"   ·   "+group.members.Count+"/12명\n"+string.Join("   ",group.members.Values.Select(p=>p.name+(p.id==group.id?" (나)":"")));
+RememberGroup();ChatHeader();var caption=group.name+"   ·   "+group.status+"   ·   "+group.members.Count+"/12명\n"+string.Join("   ",group.members.Values.Select(p=>p.name+(p.id==group.id?" (나)":"")+(string.IsNullOrEmpty(p.state)?"":" · "+p.state)));
 if(info.Text!=caption)info.Text=caption;
 foreach(var k in friends.Keys.Where(k=>!group.members.ContainsKey(k)).ToArray()){friends[k].Dispose();friends.Remove(k);airborne.Remove(k);}
 foreach(var p in group.members.Values.ToArray()){
@@ -145,7 +145,8 @@ Btn(options,"‹  런처",18,14,110,OpenHome);options.VisibleChanged+=delegate{P
 optionsTitle=Place(options,new Label{Font=new Font(Font,FontStyle.Bold)},150,21,395,30);
 tabs=Place(options,new TabControl{DrawMode=TabDrawMode.OwnerDrawFixed,SizeMode=TabSizeMode.Fixed,ItemSize=new Size(89,36)},16,62,648,580);
 tabs.DrawItem+=(sender,draw)=>{var r=draw.Bounds;draw.Graphics.FillRectangle(Brushes.White,r);bool active=tabs.SelectedIndex==draw.Index;TextRenderer.DrawText(draw.Graphics,tabs.TabPages[draw.Index].Text.Trim(),Font,r,active?Color.Black:Color.DimGray,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);if(active)draw.Graphics.FillRectangle(Brushes.Black,r.Left+12,r.Bottom-3,r.Width-24,2);};
-var g=Page("  그룹  ");info=L(g,"참여 중인 그룹 없음",12);
+var g=Page("  그룹  ");var membersView=Place(g,new Panel{AutoScroll=true},22,12,594,48);
+info=new Label{Text="참여 중인 그룹 없음",AutoSize=true,MaximumSize=new Size(570,0),UseMnemonic=false};membersView.Controls.Add(info);
 connection=Place(g,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},22,65,188,32);
 connection.Items.Add("인터넷 · 다른 집");
 var ip=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
