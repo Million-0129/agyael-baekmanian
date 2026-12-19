@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("아갤 뭐해")]
 [assembly:System.Reflection.AssemblyProduct("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyVersion("1.0.7.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.8.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -57,7 +57,7 @@ TextBox manual;CheckBox titles;
 ToolStripMenuItem modesMenu,walking;
 long pauseUntil;
 [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder text,int max);
-void OpenHome(){if(options!=null)options.Hide();Show();WindowState=FormWindowState.Normal;Activate();}
+void OpenHome(){if(settingsReady&&notice!="")BindKeys();if(options!=null)options.Hide();Show();WindowState=FormWindowState.Normal;Activate();}
 void Quit(){exiting=true;Close();}
 protected override void OnFormClosing(FormClosingEventArgs e){
 if(!exiting&&e.CloseReason==CloseReason.UserClosing){
@@ -85,7 +85,7 @@ return !groupView&&showTitle&&localTitle!=""?localTitle:activity;}
 void SaveActivity(){
 File.WriteAllLines(Path.Combine(dir,"activity.txt"),new[]{custom,showTitle?"1":"0",mode.ToString()});
 foreach(ToolStripMenuItem it in modesMenu.DropDownItems)it.Checked=it.Text==modes[mode];if(syncChar!=null)syncChar();
-localTitle="";until=DateTime.MinValue;Sense();Status();}
+localTitle="";until=DateTime.MinValue;Sense();Status();SharePreview(SharedState());if(share&&group!=null)Network();}
 void LoadActivity(){
 custom=localTitle="";mode=0;showTitle=true;
 try{var a=File.ReadAllLines(Path.Combine(dir,"activity.txt"));if(a.Length==3){custom=a[0];showTitle=a[1]=="1";int n;if(int.TryParse(a[2],out n)&&n>=0&&n<modes.Length)mode=n;}}catch{}
@@ -197,7 +197,7 @@ desk.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=tr
 BuildLauncher();
 room.Paint+=(s,e)=>{var g=e.Graphics;if(style>0){
 for(int i=0;i<7;i++)g.DrawString(style==1?"♥":"★",spark,Brushes.Silver,14+i*97,4+(i%2)*18);}};
-sync.Tick+=delegate{if(group!=null&&group.Online)Network();};FormClosing+=delegate{sync.Dispose();};tick.Interval=500;tick.Tick+=(s,e)=>{if((desk.Visible||share)&&!held&&!drag&&flight==null){Sense();Status();}if(group==null||!group.Online)Network();if(Visible&&WindowState!=FormWindowState.Minimized&&avatar.Visible&&photo==cat){avatar.Top=32+DateTime.Now.Second%2*4;}
+sync.Tick+=delegate{if(group!=null&&group.Online)Network();};FormClosing+=delegate{sync.Dispose();};tick.Interval=500;tick.Tick+=(s,e)=>{if((desk.Visible||share)&&!held&&!drag&&flight==null){Sense();Status();}else if(share&&mode==0&&custom==""&&!noTracking&&watch.ElapsedMilliseconds>=senseRetry)Sense();if(group==null||!group.Online)Network();if(Visible&&WindowState!=FormWindowState.Minimized&&avatar.Visible&&photo==cat){avatar.Top=32+DateTime.Now.Second%2*4;}
 if(run){var t=end-DateTime.Now;if(t.TotalSeconds<=0){ToggleFocus();stars++;Save();Say("집중 끝! 칭찬스티커 한 장 받았어!");Sound();}else clock.Text=t.ToString(@"hh\:mm\:ss")+"  중지";}};
 
 if(basic)root=Path.Combine(Path.GetTempPath(),"AgyaelSafe_Baekmanian");LoadUser("guest");Shown+=delegate{if(basic)Text+="  (안전 모드)";try{InitSettings();}catch(Exception e){Report(e);}try{StartUpdates();}catch(Exception e){Report(e);}TrayStart();desk.Show();Status();tick.Start();RestoreGroup();};FormClosing+=delegate{Save();tick.Stop();desk.Dispose();};

@@ -26,18 +26,56 @@ if(items.Length>0)hint.Text=hosting?"참여 요청 · 아는 친구인지 확인
 Party group;bool share,quiet;int edge=2,screen,seconds=4,volume=30,opacity=100,scale=100;
 Label info,optionsTitle;Panel options;TabControl tabs;TabPage[] pages;CheckBox silent;ComboBox side;ToolStripMenuItem anchor;
 Dictionary<string,Form> friends=new Dictionary<string,Form>();Dictionary<string,string> seenMsg=new Dictionary<string,string>();
-string notice="";
+string notice="등록 전";Label hotStatus,shareStatus;IntPtr keyWindow;int keyMask;
+void ReleaseKeys(){
+if(keyWindow!=IntPtr.Zero)for(int i=0;i<keys.Length;i++)if((keyMask&(1<<i))!=0)UnregisterHotKey(keyWindow,700+i);
+keyWindow=IntPtr.Zero;keyMask=0;}
+void BindKeys(){
+if(!IsHandleCreated||IsDisposed||Disposing)return;
+if(keyWindow!=Handle){ReleaseKeys();keyWindow=Handle;}
+notice="";
+if(basic||Environment.OSVersion.Platform!=PlatformID.Win32NT)notice="안전 모드 또는 Windows 외 환경에서 단축키 사용 불가";
+else for(int i=0;i<keys.Length;i++){
+if((keyMask&(1<<i))!=0)continue;
+if(RegisterHotKey(keyWindow,700+i,0x4003,(uint)keys[i]))keyMask|=1<<i;
+else notice+=" "+keys[i];}
+if(hotStatus!=null&&!hotStatus.IsDisposed)hotStatus.Text=KeyStatus();}
+string KeyStatus(){return notice==""?"단축키 등록 완료":notice.StartsWith(" ")?"등록 실패 "+notice+"  ·  다른 앱이나 중복 실행을 확인하세요.":notice;}
 [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
 [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr h,int id);
 Keys[] keys={Keys.H,Keys.M,Keys.Up,Keys.Down,Keys.Left,Keys.Right,Keys.I,Keys.R};
 string cfg{get{return Path.Combine(root,"settings.txt");}}
-void SaveSettings(){File.WriteAllLines(cfg,new[]{edge,screen,seconds,volume,opacity,scale,quiet?1:0,pixels,chatBubble?1:0,chatSound?1:0,share?1:0,allowThrow?1:0,tagsAlways?1:0,chatAvatars?1:0,danmaku?1:0,autoUpdate?1:0,bossIntro?1:0}.Select(x=>x.ToString()));}
+static int Option(string[] a,int i,int lo,int hi,int fallback){
+int n;return i<a.Length&&int.TryParse(a[i],out n)&&n>=lo&&n<=hi?n:fallback;}
+static bool Flag(string[] a,int i,bool fallback){return Option(a,i,0,1,fallback?1:0)==1;}
+bool settingsReady;
+void SaveSettings(int changedOption=-1){
+if(!settingsReady)return;
+string temp=cfg+"."+Guid.NewGuid().ToString("N")+".tmp";
+try{
+Directory.CreateDirectory(root);
+var values=new[]{edge,screen,seconds,volume,opacity,scale,quiet?1:0,pixels,chatBubble?1:0,chatSound?1:0,share?1:0,allowThrow?1:0,tagsAlways?1:0,chatAvatars?1:0,danmaku?1:0,autoUpdate?1:0,bossIntro?1:0};
+if(File.Exists(cfg)){
+var old=File.ReadAllLines(cfg);
+if(old.Length>=13)foreach(int i in new[]{10,11})if(i!=changedOption)values[i]=Option(old,i,0,1,values[i]);}
+File.WriteAllLines(temp,values.Select(x=>x.ToString()));
+if(File.Exists(cfg))File.Replace(temp,cfg,null);else File.Move(temp,cfg);
+}catch(Exception ex){try{File.Delete(temp);}catch{}Report(ex);MessageBox.Show("설정을 저장하지 못했어요. 폴더 쓰기 권한과 중복 실행을 확인하세요.");}}
 void InitSettings(){
 ReadStyle();
-try{var a=File.ReadAllLines(cfg).Select(int.Parse).ToArray();if((a.Length==7||a.Length==8||a.Length==10||a.Length==13||a.Length==14||a.Length==15||a.Length==16||a.Length==17)&&a[0]>=0&&a[0]<=4&&a[1]>=0&&a[1]<=Screen.AllScreens.Length&&a[2]>=1&&a[2]<=30&&a[3]>=0&&a[3]<=100&&a[4]>=20&&a[4]<=100&&a[5]>=70&&a[5]<=140){edge=a.Length==7&&a[0]==0?2:a[0];screen=a[1];if(a.Length>=10){chatBubble=a[8]==1;chatSound=a[9]==1;}if(a.Length>=13){share=a[10]==1;allowThrow=a[11]==1;tagsAlways=a[12]==1;}if(a.Length>=14)chatAvatars=a[13]==1;if(a.Length>=15)danmaku=a[14]==1;if(a.Length>=16)autoUpdate=a[15]==1;if(a.Length>=17)bossIntro=a[16]==1;if(a.Length>=8&&a[7]>=24&&a[7]<=160)pixels=a[7];seconds=a[2];volume=a[3];opacity=a[4];scale=a[5];quiet=a[6]==1;}}catch{}
-FitPet(pixels);ApplyLook();
-if(!noTracking)for(int i=0;i<keys.Length;i++)if(!RegisterHotKey(Handle,700+i,0x4003,(uint)keys[i]))notice+=" "+keys[i];
-FormClosing+=delegate{if(!noTracking)for(int i=0;i<keys.Length;i++)UnregisterHotKey(Handle,700+i);StopTone();LeaveGroup();if(quick!=null)quick.Dispose();if(options!=null)options.Dispose();};}
+try{if(File.Exists(cfg)){
+var a=File.ReadAllLines(cfg);
+edge=Option(a,0,0,4,edge);if(a.Length==7&&edge==0)edge=2;
+screen=Option(a,1,0,Screen.AllScreens.Length,0);seconds=Option(a,2,1,30,seconds);
+volume=Option(a,3,0,100,volume);opacity=Option(a,4,20,100,opacity);scale=Option(a,5,70,140,scale);
+quiet=Flag(a,6,quiet);pixels=Option(a,7,24,160,pixels);chatBubble=Flag(a,8,chatBubble);chatSound=Flag(a,9,chatSound);
+share=Flag(a,10,false);allowThrow=Flag(a,11,false);tagsAlways=Flag(a,12,tagsAlways);
+chatAvatars=Flag(a,13,chatAvatars);danmaku=Flag(a,14,danmaku);autoUpdate=Flag(a,15,autoUpdate);bossIntro=Flag(a,16,bossIntro);
+}}catch(Exception ex){Report(ex);}
+settingsReady=true;
+HandleDestroyed+=delegate{ReleaseKeys();};HandleCreated+=delegate{BindKeys();};BindKeys();
+FormClosing+=delegate{ReleaseKeys();StopTone();LeaveGroup();if(quick!=null)quick.Dispose();if(options!=null)options.Dispose();};
+FitPet(pixels);ApplyLook();}
 void ApplyLook(){desk.Opacity=opacity/100.0;talk.Font=new Font(Face,9*scale/100f);int w=Math.Min(218,180*scale/100);talk.SetBounds((220-w)/2,2,w,54);foreach(var v in friends.Values)v.Opacity=desk.Opacity;}
 void ToggleDesk(){motion.Interval=desk.Visible?250:33;if(desk.Visible)desk.Hide();else desk.Show();foreach(var v in friends.Values)v.Visible=desk.Visible;}
 protected override void WndProc(ref Message m){
@@ -115,12 +153,22 @@ if(quiet||volume==0)return;using(var m=new MemoryStream())using(var b=new Binary
 b.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));b.Write(3236);b.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));b.Write(16);b.Write((short)1);b.Write((short)1);b.Write(16000);b.Write(32000);b.Write((short)2);b.Write((short)16);b.Write(System.Text.Encoding.ASCII.GetBytes("data"));b.Write(3200);
 for(int i=0;i<1600;i++)b.Write((short)(volume*100*Math.Sin(i*0.34)*(1600-i)/1600));var bytes=m.ToArray();TaskSound(bytes);}}
 async void TaskSound(byte[] bytes){try{await System.Threading.Tasks.Task.Run(()=>{using(var p=new System.Media.SoundPlayer(new MemoryStream(bytes)))p.PlaySync();});}catch{}}
+string SharedState(){
+if(!share||mode==6)return "";
+if(custom!="")return custom;
+string value=StatusLine(true);
+return value.EndsWith(" 사용 중")?"앱 사용 중":value;}
+void SharePreview(string value){
+if(shareStatus==null||!shareStatus.Visible)return;
+string line=!share?"내 활동 공유 꺼짐":mode==6?"활동 숨김 · 캐릭터 설정에서 변경하세요.":"내 공유 활동  ·  "+value;
+if(shareStatus.Text!=line)shareStatus.Text=line;}
 void Network(){PollRooms();
 if(group==null)return;
 if(group.Online&&!sync.Enabled)sync.Start();
-try{group.allowToss=allowThrow;group.greeting=lines.Text;group.SetSprite(MySprite());group.Pulse(nick.Text,share?(StatusLine(true).EndsWith(" 사용 중")?"앱 사용 중":StatusLine(true)):"");
-RememberGroup();ChatHeader();var caption=group.name+"   ·   "+group.status+"   ·   "+group.members.Count+"/12명\n"+string.Join("   ",group.members.Values.Select(p=>p.name+(p.id==group.id?" (나)":"")+(string.IsNullOrEmpty(p.state)?"":" · "+p.state)));
+try{group.allowToss=allowThrow;group.greeting=lines.Text;group.SetSprite(MySprite());string value=SharedState();group.Pulse(nick.Text,value);SharePreview(value);
+RememberGroup();ChatHeader();var caption=group.name+"   ·   "+group.status+"   ·   "+group.members.Count+"/12명\n"+string.Join("   ",group.members.Values.Select(p=>p.name+(p.id==group.id?" (나)":"")+(string.IsNullOrEmpty(p.state)?" · 활동 미공유":" · "+p.state)));
 if(info.Text!=caption)info.Text=caption;
+if(pops.Count>0)UpdatePops();
 foreach(var k in friends.Keys.Where(k=>!group.members.ContainsKey(k)).ToArray()){friends[k].Dispose();friends.Remove(k);airborne.Remove(k);}
 foreach(var p in group.members.Values.ToArray()){
 bool fresh=p.seq!=""&&(!seenMsg.ContainsKey(p.id)||seenMsg[p.id]!=p.seq);
@@ -128,7 +176,7 @@ if(fresh){seenMsg[p.id]=p.seq;AddChat(p.id,p.name,p.msg,p.id==group.id);FlyComme
 if(p.id==group.id){if(fresh)ChatNotice(p,pet);continue;}
 ShowFriend(p,fresh);if(fresh)ChatNotice(p,friends[p.id].Controls[1]);}
 Entrances();
-if(pops.Count>0)UpdatePops();}catch{info.Text="연결 오류 · 같은 네트워크인지 확인하세요.";}}
+}catch{info.Text="연결 오류 · 같은 네트워크인지 확인하세요.";}}
 TabPage Page(string s){var p=new TabPage(s){BackColor=BackColor,AutoScroll=true};tabs.TabPages.Add(p);return p;}
 T Place<T>(Control p,T c,int x,int y,int w,int h)where T:Control{c.Bounds=new Rectangle(x,y,w,h);p.Controls.Add(c);return c;}
 Label L(Control p,string s,int y){return Place(p,new Label{Text=s,UseMnemonic=false},22,y,594,46);}
@@ -176,7 +224,9 @@ else{near.Ask(choices.Text,nick.Text);hint.Text="요청 완료 · 방장이 승�
 var guide=Place(g,new Label{Text="인터넷 연결   ·   공개 중계 서버(EMQX) 사용   /   대화·상태 암호화",BackColor=Color.White},22,222,600,36);
 guide.BringToFront();
 connection.SelectedIndexChanged+=delegate{StopNear();guide.Visible=connection.SelectedIndex==0;hint.Text=guide.Visible?"친구에게 받은 코드를 붙여넣으세요.":"같은 공유기에서 검색합니다. 방 이름과 내부 IP가 표시됩니다.";};
-Check(g,"활동 공유  ·  직접 쓴 상태 또는 활동 분류만 공유 (탭 제목 제외)",261,share,b=>{share=b;SaveSettings();});
+Check(g,"활동 공유  ·  직접 쓴 상태 또는 활동 분류만 공유 (탭 제목 제외)",261,share,b=>{share=b;SaveSettings(10);Sense();SharePreview(SharedState());if(group!=null)Network();});
+shareStatus=L(g,"",347);shareStatus.VisibleChanged+=delegate{SharePreview(SharedState());};
+L(g,"친구가 활동 공유를 켜야 상태가 보여요. 활동 숨김은 공유되지 않아요.",388);
 Btn(g,"채팅 내역 창 열기",22,299,250,ChatWindow);Btn(g,"채팅창 열기  ·  Ctrl+Alt+I",284,299,323,Quick);
 L(g,"재실행 시 자동 연결됩니다. 그룹 나가기를 누르면 저장된 연결이 지워져요.\n공개 중계는 연결이 불안정할 수 있어요. 민감한 내용은 보내지 마세요.",444);
 var bubbleOpt=Place(g,new CheckBox{Text="채팅 말풍선",Checked=chatBubble},22,491,128,30);
@@ -198,7 +248,8 @@ L(pos,"산책 위치",135);side=Place(pos,new ComboBox{DropDownStyle=ComboBoxSty
 mon.SelectedIndexChanged+=delegate{screen=mon.SelectedIndex;if(screen!=0&&edge==0)side.SelectedIndex=2;anchor.Checked=true;SaveSettings();Sense();};
 side.SelectedIndexChanged+=delegate{edge=side.SelectedIndex;if(edge==0)mon.SelectedIndex=0;anchor.Checked=true;SaveSettings();Sense();};
 var audio=Page("소리");AudioPage(audio);
-var hot=Page("  단축키  ");L(hot,"Ctrl + Alt 와 함께 누르세요.",25);L(hot,"H     캐릭터 표시 전환                 M     조용히 모드\n방향키     모니터 상하좌우 배치",92);L(hot,"I     채팅창 열기 / 닫기\nR     채팅 내역 열기 / 닫기",168);L(hot,notice==""?"단축키 등록 완료":"다른 앱과 충돌 등으로 등록 실패  "+notice,240);
+var hot=Page("  단축키  ");L(hot,"Ctrl + Alt 와 함께 누르세요.",25);L(hot,"H     캐릭터 표시 전환                 M     조용히 모드\n방향키     모니터 상하좌우 배치",92);L(hot,"I     채팅창 열기 / 닫기\nR     채팅 내역 열기 / 닫기",168);hotStatus=L(hot,KeyStatus(),240);Btn(hot,"단축키 다시 등록",22,300,212,()=>{ReleaseKeys();BindKeys();});
+hot.VisibleChanged+=delegate{if(hot.Visible)BindKeys();};
 var gen=Page("  일반 · 정보  ");
 const string path=@"Software\Microsoft\Windows\CurrentVersion\Run";
 using(var k=Registry.CurrentUser.OpenSubKey(path)){

@@ -85,7 +85,7 @@ int sw=Math.Min(146,stateSize.Width+12),sh=Math.Min(55-h,stateSize.Height+4);
 v.tag.SetBounds((148-w)/2,56-h,w,h);v.stateTag.SetBounds((148-sw)/2,55-h-sh,sw,sh);}
 bool hover=v.pic.Bounds.Contains(v.PointToClient(Cursor.Position));
 TakeFlight(p);
-bool showTag=!fresh&&!pops.ContainsKey(p.id)&&!v.grabbed&&!airborne.ContainsKey(p.id)&&(tagsAlways||hover);
+bool showTag=(!fresh||quiet||!chatBubble)&&!pops.ContainsKey(p.id)&&!v.grabbed&&!airborne.ContainsKey(p.id)&&(tagsAlways||hover);
 v.tag.Visible=showTag;v.stateTag.Visible=showTag&&state.Length>0;
 if(v.Visible!=desk.Visible)v.Visible=desk.Visible;}
 

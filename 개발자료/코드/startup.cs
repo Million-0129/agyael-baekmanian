@@ -68,12 +68,13 @@ if(basic||key.EndsWith(".pet"))continue;
 try{string file=Path.Combine(PackDir(key),motions[i]+".png");if(File.Exists(file))motionSet[i]=SmallFrame(file);}catch{} }}
 void Pose(int i){Image next=i<0?photo:motionSet[i]??(photo==cat&&i<4?frames[i]:photo);if(pet.Image!=next)pet.Image=next;}
 void DefaultPath(){var a=Screen.FromControl(desk).WorkingArea;ledge=new Rectangle(a.Left,a.Bottom-desk.Height,Math.Max(0,a.Width-desk.Width),0);}
+long senseRetry;
 void Sense(){
 if(edge!=0){
 var a0=(screen>0&&screen<=Screen.AllScreens.Length?Screen.AllScreens[screen-1]:Screen.PrimaryScreen).WorkingArea;
 ledge=edge<3?new Rectangle(a0.Left,edge==1?a0.Top:a0.Bottom-desk.Height,a0.Width-desk.Width,0):new Rectangle(a0.Top,edge==3?a0.Left:a0.Right-desk.Width,a0.Height-desk.Height,0);}
 else if(ledge.Width<=0)DefaultPath();
-if(!noTracking)try{SenseWindows();return;}catch(Exception e){noTracking=true;Report(e);}
+if(!noTracking&&watch.ElapsedMilliseconds>=senseRetry)try{SenseWindows();return;}catch(Exception e){if(senseRetry==0)Report(e);senseRetry=watch.ElapsedMilliseconds+3000;}
 if(edge==0)DefaultPath();
 activity="산책 중";}
 }

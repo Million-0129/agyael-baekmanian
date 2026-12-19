@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 // 1.01 · 런처(메인 창) 하단 배치
 partial class Oshi{
-const string Version="1.07";
+const string Version="1.08";
 static readonly Rectangle Card=new Rectangle(20,390,640,258);
 WalkPreview preview;Timer previewTimer=new Timer{Interval=140};
 int previewX,previewDir=-1,previewStep;
@@ -113,7 +113,7 @@ Range(page,"캐릭터 불투명도",156,20,100,opacity,"%",v=>{opacity=v;ApplyLo
 var shown=Check(page,"캐릭터 표시",212,desk.Visible,b=>{if(!syncing&&b!=desk.Visible)ToggleDesk();});
 var stroll=Check(page,"자동 산책",246,walking.Checked,b=>{if(!syncing)walking.Checked=b;if(syncChar!=null)syncChar();});
 var path=Check(page,"산책 경로 사용  ·  끄면 그 자리에 멈춰요",280,anchor.Checked,b=>{if(!syncing)anchor.Checked=b;if(syncChar!=null)syncChar();});
-Check(page,"남에게 던져지기 허용  ·  그룹 친구가 내 캐릭터를 잡아 던질 수 있어요",470,allowThrow,b=>{allowThrow=b;SaveSettings();});
+var throwOpt=Check(page,"남에게 던져지기 허용  ·  그룹 친구가 내 캐릭터를 잡아 던질 수 있어요",470,allowThrow,b=>{if(syncing)return;allowThrow=b;SaveSettings(11);if(group!=null)Network();});
 foreach(var c in new[]{shown,stroll,path})c.Width=370;
 Btn(page,"산책 다시 시작",404,246,198,()=>{ResumeWalk();if(syncChar!=null)syncChar();});
 Place(page,new Label{Text="활동 표시"},22,334,200,30);
@@ -126,7 +126,7 @@ Btn(page,"자동 감지로 복귀",447,409,154,()=>{manual.Clear();custom="";mod
 syncChar=delegate{
 if(syncing)return;syncing=true;
 try{current.Text="사용 중   ♥   "+(selected==""?"기본 고양이":System.IO.Path.GetFileNameWithoutExtension(selected));
-size.SelectedIndex=Array.IndexOf(sizes,pixels);shown.Checked=desk.Visible;stroll.Checked=walking.Checked;path.Checked=anchor.Checked;states.SelectedIndex=mode;}
+size.SelectedIndex=Array.IndexOf(sizes,pixels);shown.Checked=desk.Visible;stroll.Checked=walking.Checked;path.Checked=anchor.Checked;throwOpt.Checked=allowThrow;states.SelectedIndex=mode;}
 finally{syncing=false;}};
 page.VisibleChanged+=delegate{if(page.Visible)syncChar();};
 syncChar();}
