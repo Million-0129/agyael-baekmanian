@@ -86,6 +86,7 @@ for(int i=0;i<64;i++){
 byte[] buf=relay.Receive();if(buf==null)break;
 try{string raw=Open(buf);if(raw==null)continue;var a=raw.Split('\n');long stamp;
 if(a.Length<3||!long.TryParse(a[0],out stamp)||Math.Abs((double)ticks-stamp)>TimeSpan.TicksPerMinute*3)continue;
+if(a[1]=="D1"){ReadDrawing(a,1,null);continue;}
 if(a.Length==4&&a[1]=="I"){if(TakeSprite(a[2],a[3])&&host)relay.Send(Pack(ticks+"\nI\n"+a[2]+"\n"+a[3]));continue;}
 if(host&&a[1]=="P"&&a.Length==3){
 var from=a[2].Split('\t')[0];long old;

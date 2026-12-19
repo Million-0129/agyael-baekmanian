@@ -69,6 +69,7 @@ if(Online){Remote(now);return;}
 for(int i=0;i<48&&udp.Available>0;i++)try{
 IPEndPoint ep=null;var data=udp.Receive(ref ep);if(!Local(ep.Address))continue;
 var s=Open(data);if(s==null)continue;var a=s.Split('\n');
+if(a[0]=="D1"){ReadDrawing(a,0,ep);continue;}
 if(host&&a.Length==2&&a[0]=="P")Read(a[1],ep);
 if(!host&&a.Length>=3&&a[0]=="G"){last=now;name=Clean(a[1],24);foreach(var row in a.Skip(2))Read(row,ep);}
 if(a.Length==3&&a[0]=="I"&&TakeSprite(a[1],a[2])&&host){var fwd=Pack(s);foreach(var p in members.Values)if(p.ep!=null&&p.id!=a[1])udp.Send(fwd,fwd.Length,p.ep);}

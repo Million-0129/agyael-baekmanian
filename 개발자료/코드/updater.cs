@@ -39,7 +39,7 @@ updateNote.Controls.Add(title);
 var now=new Button{Text="지금 업데이트",FlatStyle=FlatStyle.Flat,Bounds=new Rectangle(4,23,126,29),BackColor=Color.FromArgb(230,246,237),ForeColor=Color.Black,Cursor=Cursors.Hand};
 var later=new Button{Text="나중에",FlatStyle=FlatStyle.Flat,Bounds=new Rectangle(134,23,76,29),BackColor=Color.White,ForeColor=Color.Black,Cursor=Cursors.Hand};
 now.FlatAppearance.BorderColor=later.FlatAppearance.BorderColor=Color.Silver;
-now.Click+=delegate{ApplyUpdate();};later.Click+=delegate{DismissUpdate();};
+now.Click+=delegate{ApplyUpdate();};later.Click+=delegate{UpdateLater();};
 updateNote.Controls.Add(now);updateNote.Controls.Add(later);
 updateNote.Visible=false;desk.Controls.Add(updateNote);updateNote.BringToFront();RefreshUpdateNote();}
 void RefreshUpdateNote(){
@@ -64,7 +64,7 @@ try{if(File.Exists(NoticeFile))announced=File.ReadAllText(NoticeFile).Trim();}ca
 updateTimer=new System.Windows.Forms.Timer{Interval=15000};
 updateTimer.Tick+=delegate{updateTimer.Interval=30*60*1000;if(autoUpdate)CheckUpdate(false);};
 updateTimer.Start();FormClosing+=delegate{updateTimer.Dispose();};
-if(justUpdated)Say(Version+" 버전으로 업데이트했어요!");}
+if(justUpdated)MessageBox.Show(this,"아갤 뭐해 "+Version+" 업데이트 완료\n\n• 채팅창에서 그림을 그려 그룹에 보낼 수 있어요.\n• 채팅 내역의 그림을 두 번 클릭하면 확대돼요.\n• 업데이트 전에 채팅 내역 삭제를 안내해요.","이번 버전에서 달라진 점");}
 
 static string Fetch(string url,int limit,out byte[] bytes){
 ServicePointManager.SecurityProtocol|=(SecurityProtocolType)3072;
@@ -108,11 +108,20 @@ ShowUpdateNote(r.version);
 if(tray!=null)try{tray.ShowBalloonTip(8000,"아갤 뭐해 "+r.version+" 업데이트","눌러서 업데이트를 확인하세요. 런처 오른쪽 아래에서도 열 수 있어요.",ToolTipIcon.Info);}catch(Exception ex){Report(ex);}
 if(tray!=null||updateNote!=null||Visible)MarkUpdate(r.version);}
 
+void UpdateLater(){DismissUpdate();MessageBox.Show("런처 오른쪽 아래의 버전 표시를 클릭하면 나중에 업데이트할 수 있어요.","업데이트 보류");}
+bool ConfirmUpdate(){
+using(var f=new Form{Text="아갤 뭐해 업데이트",Icon=Icon,Font=Font,BackColor=Color.White,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(440,208)}){
+var message=new Label{AutoSize=true,MaximumSize=new Size(398,0),Location=new Point(20,18),Text="아갤 뭐해 "+Version+" → "+newer.version+"\n\n업데이트하면 현재 채팅 내역과 그림이 사라집니다.\n필요한 내용은 먼저 저장해 주세요.\n앱이 다시 시작되면 그룹에 자동으로 연결됩니다."};
+f.Controls.Add(message);
+int y=Math.Max(150,message.Bottom+16);f.ClientSize=new Size(440,y+54);
+Place(f,new Button{Text="업데이트",DialogResult=DialogResult.OK},186,y,110,36);
+var cancel=Place(f,new Button{Text="취소",DialogResult=DialogResult.Cancel},304,y,110,36);
+f.CancelButton=cancel;f.ActiveControl=cancel;return f.ShowDialog()==DialogResult.OK;}}
 void ApplyUpdate(){
 if(newer==null){CheckUpdate(true);return;}
 if(updating||confirming)return;
 DismissUpdate();confirming=true;
-try{if(MessageBox.Show("아갤 뭐해 "+Version+" → "+newer.version+" 버전으로 업데이트할까요?\n앱이 잠깐 꺼졌다가 다시 켜져요. 그룹은 자동으로 다시 연결돼요.","아갤 뭐해 업데이트",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;}
+try{if(!ConfirmUpdate()){UpdateLater();return;}}
 finally{confirming=false;}
 updating=true;var r=newer;if(versionLabel!=null)versionLabel.Text="받는 중...";
 new Thread(()=>{

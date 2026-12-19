@@ -83,7 +83,7 @@ base.WndProc(ref m);if(m.Msg!=0x312)return;int i=m.WParam.ToInt32()-700;
 if(i==0)ToggleDesk();if(i==1){quiet=!quiet;if(quiet)StopTone();if(silent!=null)silent.Checked=quiet;until=DateTime.MinValue;Status();SaveSettings();}
 if(i>=2&&i<=5){edge=i-1;anchor.Checked=true;if(side!=null)side.SelectedIndex=edge;SaveSettings();Sense();}
 if(i==6)Quick();if(i==7)ChatWindow();}
-void LeaveGroup(){sync.Stop();airborne.Clear();lastThrow.Clear();if(quick!=null){quick.Hide();quickText.Clear();}ClearPops();StopNear();if(connection!=null)connection.Enabled=true;if(hint!=null)hint.Text=connection.SelectedIndex==0?"코드가 있는 친구만 입장할 수 있어요.":"같은 공유기에서 그룹 찾기를 눌러 주세요.";if(group!=null)group.Dispose();group=null;foreach(var v in friends.Values)v.Dispose();friends.Clear();seenMsg.Clear();ClearChat();ChatHeader();if(info!=null)info.Text="참여 중인 그룹 없음";}
+void LeaveGroup(){if(drawingWindow!=null)drawingWindow.Close();sync.Stop();airborne.Clear();lastThrow.Clear();if(quick!=null){quick.Hide();quickText.Clear();}ClearPops();StopNear();if(connection!=null)connection.Enabled=true;if(hint!=null)hint.Text=connection.SelectedIndex==0?"코드가 있는 친구만 입장할 수 있어요.":"같은 공유기에서 그룹 찾기를 눌러 주세요.";if(group!=null)group.Dispose();group=null;foreach(var v in friends.Values)v.Dispose();friends.Clear();seenMsg.Clear();ClearChat();ChatHeader();if(info!=null)info.Text="참여 중인 그룹 없음";}
 bool chatBubble=true,chatSound=true;
 class Pop:PetWindow{
 public long end;public Control actor;public bool testing;
@@ -99,7 +99,7 @@ protected override void Dispose(bool disposing){if(disposing&&face!=null){face.D
 }
 Dictionary<string,Pop> pops=new Dictionary<string,Pop>();
 void ClearPops(){foreach(var pop in pops.Values)pop.Dispose();pops.Clear();}
-void ChatNotice(Party.Peer p,Control actor,bool preview=false){
+void ChatNotice(Party.Peer p,Control actor,bool preview=false,Bitmap drawing=null){
 if(!preview&&quiet)return;
 if(!preview&&chatSound)PlayChat();
 if(!preview&&(!chatBubble||!desk.Visible))return;
@@ -108,9 +108,10 @@ var win=new Pop{Passive=true,testing=preview,AutoScaleMode=AutoScaleMode.None,ac
 win.face=new Font(Face,11f*scale/100f,FontStyle.Bold);
 win.badge=new Font(Face,Math.Max(8f,8.5f*scale/100f));
 string who=string.IsNullOrWhiteSpace(p.name)?"익명":p.name.Trim();
-string text=p.msg;
+string text=drawing==null?p.msg:"";
 var flags=TextFormatFlags.NoPrefix|TextFormatFlags.WordBreak|TextFormatFlags.TextBoxControl;
 var dim=TextRenderer.MeasureText(text,win.face,new Size(260,1000),flags);
+if(drawing!=null)dim=new Size(128,96);
 var titleSize=TextRenderer.MeasureText(who,win.badge);
 int top=Math.Max(19,titleSize.Height+5);
 int width=Math.Min(302,Math.Max(92,Math.Max(dim.Width+28,titleSize.Width+32)));
@@ -121,6 +122,7 @@ int tagWidth=Math.Min(width-16,Math.Max(36,titleSize.Width+12));
 badge.SetBounds((width-tagWidth)/2,7,tagWidth,top);
 var l=new Label{Text=text,UseMnemonic=false,TextAlign=ContentAlignment.MiddleCenter,Font=win.face,BackColor=palette[0],ForeColor=palette[2]};
 l.SetBounds(8,top+10,width-16,height-top-15-(kind==3?9:0));
+if(drawing!=null){var copy=(Bitmap)drawing.Clone();l.Image=copy;l.Disposed+=delegate{copy.Dispose();};}
 win.Controls.Add(l);win.Controls.Add(badge);
 using(var outline=Outline(width+1,height+1,kind))win.Region=new Region(outline);
 win.Paint+=(sender,paint)=>{using(var pen=new Pen(border))using(var path=Outline(width,height,kind))paint.Graphics.DrawPath(pen,path);};
@@ -182,6 +184,7 @@ bool fresh=p.seq!=""&&(!seenMsg.ContainsKey(p.id)||seenMsg[p.id]!=p.seq);
 if(fresh){seenMsg[p.id]=p.seq;AddChat(p.id,p.name,p.msg,p.id==group.id);FlyComment(p.msg,p.id==group.id);}
 if(p.id==group.id){if(fresh)ChatNotice(p,pet);continue;}
 ShowFriend(p,fresh);if(fresh)ChatNotice(p,friends[p.id].Controls[1]);}
+while(group.drawings.Count>0){var d=group.drawings.Dequeue();DisplayDrawing(d.owner,d.pixels);}
 Entrances();
 }catch{info.Text="연결 오류 · 같은 네트워크인지 확인하세요.";}}
 TabPage Page(string s){var p=new TabPage(s){BackColor=BackColor,AutoScroll=true};tabs.TabPages.Add(p);return p;}
