@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 // 1.01 · 런처(메인 창) 하단 배치
 partial class Oshi{
-const string Version="1.08";
+const string Version="1.09";
 static readonly Rectangle Card=new Rectangle(20,390,640,258);
 WalkPreview preview;Timer previewTimer=new Timer{Interval=140};
 int previewX,previewDir=-1,previewStep;
@@ -36,12 +36,14 @@ min=new NumericUpDown{Bounds=new Rectangle(32,474,60,28),Minimum=1,Maximum=180,V
 clock=B("분 집중 시작",100,468,240,ToggleFocus,mint);
 B("오늘 그릴 장면 뽑기",32,514,308,()=>Say(PickOne("비 오는 날 우산 하나|잠들기 직전의 통화|처음으로 손잡은 날|축제에서 길 잃은 둘|장갑을 벗는 찰나|귀에 꽃을 꽂아 준 오후|등 뒤로 숨긴 선물")),Color.White);
 B("메뉴 뽑기",32,560,150,()=>Say(PickOne("돈까스|연어덮밥|마라탕|샌드위치|김치찌개|라멘|쌀국수|떡볶이")+" 먹으러 갈까?"),Color.White);
-B("카드 맞추기",190,560,150,Game,pink);
+B("채팅 내역 열기",190,560,150,ChatWindow,Color.White);
 // 가운데 열: 이동
 foreach(var t in new[]{Tuple.Create("방만들기/참여하기",468,(Action)(()=>Settings(0))),Tuple.Create("혼자 놀기",514,(Action)(()=>{desk.Show();Hide();})),Tuple.Create("종료",560,(Action)Quit)}){
 var b=B(t.Item1,356,t.Item2,140,t.Item3,Color.White);b.FlatAppearance.BorderSize=2;b.FlatAppearance.BorderColor=Color.FromArgb(170,175,184);}
 // 오른쪽: 걷는 모습 미리보기
-preview=new WalkPreview{Bounds=new Rectangle(510,466,138,138),Source=PreviewFrame};Controls.Add(preview);
+homeShare=Place(this,new CheckBox{Text="활동 공유",Checked=share,BackColor=Color.White},518,468,130,36);
+homeShare.CheckedChanged+=delegate{SetSharing(homeShare.Checked);};
+preview=new WalkPreview{Bounds=new Rectangle(510,510,138,94),Source=PreviewFrame};Controls.Add(preview);
 previewTimer.Tick+=delegate{PreviewStep();};
 VisibleChanged+=delegate{PreviewRunning();};Resize+=delegate{PreviewRunning();};
 FormClosing+=delegate{previewTimer.Dispose();};

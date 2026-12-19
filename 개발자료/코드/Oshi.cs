@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("아갤 뭐해")]
 [assembly:System.Reflection.AssemblyProduct("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyVersion("1.0.8.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.9.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -66,7 +66,7 @@ if(tray!=null){tray.Visible=false;tray.Dispose();}base.OnFormClosing(e);}
 void TrayStart(){
 if(Environment.OSVersion.Platform!=PlatformID.Win32NT)return;
 try{var m=new ContextMenuStrip{Font=Font};m.Items.Add("런처 열기",null,(s,e)=>OpenHome());m.Items.Add("방만들기/참여하기",null,(s,e)=>Settings(0));m.Items.Add("캐릭터 표시 전환",null,(s,e)=>ToggleDesk());m.Items.Add("종료",null,(s,e)=>Quit());
-tray=new NotifyIcon{Icon=Icon??SystemIcons.Application,Text="아갤 뭐해",ContextMenuStrip=m,Visible=true};tray.DoubleClick+=delegate{OpenHome();};}catch(Exception ex){Report(ex);}}
+tray=new NotifyIcon{Icon=Icon??SystemIcons.Application,Text="아갤 뭐해",ContextMenuStrip=m,Visible=true};tray.DoubleClick+=delegate{OpenHome();};tray.BalloonTipClicked+=delegate{if(newer!=null)ApplyUpdate();};}catch(Exception ex){Report(ex);}}
 void ResumeWalk(){Recover();held=drag=false;walk=follow=walking.Checked=anchor.Checked=true;pauseUntil=floorUntil=rest=0;Sense();motion.Start();if(!desk.Visible)ToggleDesk();}
 static string BrowserTitle(string title){
 if(string.IsNullOrWhiteSpace(title))return "";
@@ -139,7 +139,7 @@ if(!desk.Visible||pet.ContextMenuStrip.Visible)return;
 if(drag||held){
 if((Control.MouseButtons&MouseButtons.Left)!=0){TrackPointer(Cursor.Position);return;}
 drag=held=false;Pose(-1);}
-if(flight!=null){Fly();return;}ShowInfo();if(watch.ElapsedMilliseconds<pauseUntil)return;
+if(flight!=null){Fly();return;}ShowInfo();if(updateNote!=null&&updateNote.Visible)return;if(watch.ElapsedMilliseconds<pauseUntil)return;
 if(ledge.Width<=0)DefaultPath();
 bool moving=false;
 if(follow){
@@ -197,7 +197,7 @@ desk.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=tr
 BuildLauncher();
 room.Paint+=(s,e)=>{var g=e.Graphics;if(style>0){
 for(int i=0;i<7;i++)g.DrawString(style==1?"♥":"★",spark,Brushes.Silver,14+i*97,4+(i%2)*18);}};
-sync.Tick+=delegate{if(group!=null&&group.Online)Network();};FormClosing+=delegate{sync.Dispose();};tick.Interval=500;tick.Tick+=(s,e)=>{if((desk.Visible||share)&&!held&&!drag&&flight==null){Sense();Status();}else if(share&&mode==0&&custom==""&&!noTracking&&watch.ElapsedMilliseconds>=senseRetry)Sense();if(group==null||!group.Online)Network();if(Visible&&WindowState!=FormWindowState.Minimized&&avatar.Visible&&photo==cat){avatar.Top=32+DateTime.Now.Second%2*4;}
+sync.Tick+=delegate{if(group!=null&&group.Online)Network();};FormClosing+=delegate{sync.Dispose();};tick.Interval=500;tick.Tick+=(s,e)=>{if(updateNote!=null)RefreshUpdateNote();if((desk.Visible||share)&&!held&&!drag&&flight==null){Sense();Status();}else if(share&&mode==0&&custom==""&&!noTracking&&watch.ElapsedMilliseconds>=senseRetry)Sense();if(group==null||!group.Online)Network();if(Visible&&WindowState!=FormWindowState.Minimized&&avatar.Visible&&photo==cat){avatar.Top=32+DateTime.Now.Second%2*4;}
 if(run){var t=end-DateTime.Now;if(t.TotalSeconds<=0){ToggleFocus();stars++;Save();Say("집중 끝! 칭찬스티커 한 장 받았어!");Sound();}else clock.Text=t.ToString(@"hh\:mm\:ss")+"  중지";}};
 
 if(basic)root=Path.Combine(Path.GetTempPath(),"AgyaelSafe_Baekmanian");LoadUser("guest");Shown+=delegate{if(basic)Text+="  (안전 모드)";try{InitSettings();}catch(Exception e){Report(e);}try{StartUpdates();}catch(Exception e){Report(e);}TrayStart();desk.Show();Status();tick.Start();RestoreGroup();};FormClosing+=delegate{Save();tick.Stop();desk.Dispose();};

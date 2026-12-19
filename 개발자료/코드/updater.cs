@@ -25,7 +25,33 @@ static readonly string[] UpdateKeys={
 bool autoUpdate=true;
 static bool justUpdated;
 class Release{public string version,exeUrl,sigUrl,page;}
-Release newer;string announced="";bool updating;
+Release newer;string announced="";bool updating,checking,manualPending,confirming;
+Panel updateNote;long noteUntil;
+string NoticeFile{get{return Path.Combine(root,"update-notice.txt");}}
+void DismissUpdate(){
+noteUntil=0;if(updateNote!=null){updateNote.Dispose();updateNote=null;}}
+void ShowUpdateNote(string number){
+DismissUpdate();
+if(!desk.Visible||quiet)return;
+updateNote=new Panel{Bounds=new Rectangle(2,1,216,57),BackColor=Color.White,BorderStyle=BorderStyle.FixedSingle};
+var title=new Label{Text="새 버전 "+number+"  ·  업데이트 가능",TextAlign=ContentAlignment.MiddleCenter,ForeColor=Color.Black,Bounds=new Rectangle(0,0,214,23),AutoEllipsis=true};
+updateNote.Controls.Add(title);
+var now=new Button{Text="지금 업데이트",FlatStyle=FlatStyle.Flat,Bounds=new Rectangle(4,23,126,29),BackColor=Color.FromArgb(230,246,237),ForeColor=Color.Black,Cursor=Cursors.Hand};
+var later=new Button{Text="나중에",FlatStyle=FlatStyle.Flat,Bounds=new Rectangle(134,23,76,29),BackColor=Color.White,ForeColor=Color.Black,Cursor=Cursors.Hand};
+now.FlatAppearance.BorderColor=later.FlatAppearance.BorderColor=Color.Silver;
+now.Click+=delegate{ApplyUpdate();};later.Click+=delegate{DismissUpdate();};
+updateNote.Controls.Add(now);updateNote.Controls.Add(later);
+updateNote.Visible=false;desk.Controls.Add(updateNote);updateNote.BringToFront();RefreshUpdateNote();}
+void RefreshUpdateNote(){
+if(updateNote==null)return;
+long t=watch.ElapsedMilliseconds;
+if(quiet||!autoUpdate||!desk.Visible||(noteUntil!=0&&t>=noteUntil)){DismissUpdate();return;}
+bool show=!held&&!drag&&flight==null&&(group==null||!pops.ContainsKey(group.id));
+if(show&&noteUntil==0)noteUntil=t+20000;
+if(updateNote.Visible!=show)updateNote.Visible=show;}
+void MarkUpdate(string number){
+announced=number;
+try{Directory.CreateDirectory(root);File.WriteAllText(NoticeFile,number);}catch(Exception ex){Report(ex);}}
 System.Windows.Forms.Timer updateTimer;Label versionLabel;
 
 static void CleanOldExe(){
@@ -34,8 +60,9 @@ new Thread(()=>{for(int i=0;i<20&&File.Exists(old);i++){try{File.Delete(old);}ca
 
 void StartUpdates(){
 if(basic)return;
+try{if(File.Exists(NoticeFile))announced=File.ReadAllText(NoticeFile).Trim();}catch(Exception ex){Report(ex);}
 updateTimer=new System.Windows.Forms.Timer{Interval=15000};
-updateTimer.Tick+=delegate{updateTimer.Interval=12*60*60*1000;if(autoUpdate)CheckUpdate(false);};
+updateTimer.Tick+=delegate{updateTimer.Interval=30*60*1000;if(autoUpdate)CheckUpdate(false);};
 updateTimer.Start();FormClosing+=delegate{updateTimer.Dispose();};
 if(justUpdated)Say(Version+" 버전으로 업데이트했어요!");}
 
@@ -51,34 +78,42 @@ bytes=m.ToArray();}}
 return Encoding.UTF8.GetString(bytes);}
 
 void CheckUpdate(bool manual){
+if(updating||confirming)return;
+if(checking){manualPending|=manual;return;}
+checking=true;
 new Thread(()=>{
 Release found=null;string error=null;
 try{byte[] b;var json=Fetch("https://api.github.com/repos/"+UpdateRepo+"/releases/latest",1<<20,out b);
 var d=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(json);
 var tag=((string)d["tag_name"]).TrimStart('v','V');
 if(Newer(tag,Version)){var r=new Release{version=tag,page=(string)d["html_url"]};
-foreach(var o in (System.Collections.ArrayList)d["assets"]){var a=(Dictionary<string,object>)o;var name=(string)a["name"];var url=(string)a["browser_download_url"];
+foreach(var o in (System.Collections.IEnumerable)d["assets"]){var a=(Dictionary<string,object>)o;var name=(string)a["name"];var url=(string)a["browser_download_url"];
 if(name==UpdateAsset)r.exeUrl=url;else if(name==UpdateAsset+".sig")r.sigUrl=url;}
 if(r.exeUrl!=null&&r.sigUrl!=null)found=r;}}
 catch(WebException e){var resp=e.Response as HttpWebResponse;error=resp!=null&&resp.StatusCode==HttpStatusCode.NotFound?"아직 올라온 릴리스가 없어요.":"인터넷 연결을 확인하세요.";}
 catch(Exception e){error=e.Message;}
-try{BeginInvoke((Action)delegate{UpdateFound(found,manual,error);});}catch{}
+try{BeginInvoke((Action)delegate{checking=false;bool ask=manual||manualPending;manualPending=false;if(ask||autoUpdate)UpdateFound(found,ask,error);});}catch{}
 }){IsBackground=true}.Start();}
 
 static bool Newer(string a,string b){Version x,y;return System.Version.TryParse(a,out x)&&System.Version.TryParse(b,out y)&&x>y;}
 
 void UpdateFound(Release r,bool manual,string error){
 if(r==null){if(manual)MessageBox.Show(error??("최신 버전("+Version+")을 쓰고 있어요."),"업데이트 확인");return;}
+if(updating||confirming)return;
 newer=r;
-if(versionLabel!=null){versionLabel.Text="새 버전 "+r.version+" ›";versionLabel.ForeColor=palette[1];versionLabel.Cursor=Cursors.Hand;versionLabel.Font=new Font(versionLabel.Font,FontStyle.Bold|FontStyle.Underline);}
-if(manual)ApplyUpdate();
-else if(announced!=r.version){announced=r.version;
-if(tray!=null)tray.ShowBalloonTip(8000,"아갤 뭐해 새 버전 "+r.version,"런처 오른쪽 아래 「새 버전」을 누르면 업데이트돼요.",ToolTipIcon.Info);}}
+if(versionLabel!=null){versionLabel.Text="업데이트 "+r.version+" ›";versionLabel.ForeColor=Color.FromArgb(19,90,60);versionLabel.BackColor=Color.FromArgb(230,246,237);versionLabel.TextAlign=ContentAlignment.MiddleCenter;versionLabel.SetBounds(484,610,164,30);}
+if(manual){if(announced!=r.version)MarkUpdate(r.version);ApplyUpdate();return;}
+if(announced==r.version)return;
+ShowUpdateNote(r.version);
+if(tray!=null)try{tray.ShowBalloonTip(8000,"아갤 뭐해 "+r.version+" 업데이트","눌러서 업데이트를 확인하세요. 런처 오른쪽 아래에서도 열 수 있어요.",ToolTipIcon.Info);}catch(Exception ex){Report(ex);}
+if(tray!=null||updateNote!=null||Visible)MarkUpdate(r.version);}
 
 void ApplyUpdate(){
 if(newer==null){CheckUpdate(true);return;}
-if(updating)return;
-if(MessageBox.Show(newer.version+" 버전으로 업데이트할까요?\n앱이 잠깐 꺼졌다가 다시 켜져요. 그룹은 자동으로 다시 연결돼요.","아갤 뭐해 업데이트",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+if(updating||confirming)return;
+DismissUpdate();confirming=true;
+try{if(MessageBox.Show("아갤 뭐해 "+Version+" → "+newer.version+" 버전으로 업데이트할까요?\n앱이 잠깐 꺼졌다가 다시 켜져요. 그룹은 자동으로 다시 연결돼요.","아갤 뭐해 업데이트",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;}
+finally{confirming=false;}
 updating=true;var r=newer;if(versionLabel!=null)versionLabel.Text="받는 중...";
 new Thread(()=>{
 string error=null;string path=Application.ExecutablePath;
@@ -97,7 +132,7 @@ catch(UnauthorizedAccessException){error="이 폴더에는 파일을 바꿀 권�
 catch(Exception e){error=e.Message;}
 try{BeginInvoke((Action)delegate{
 updating=false;
-if(error!=null){if(versionLabel!=null)versionLabel.Text="새 버전 "+r.version+" ›";
+if(error!=null){if(versionLabel!=null)versionLabel.Text="업데이트 "+r.version+" ›";
 if(error.StartsWith("이 폴더")){MessageBox.Show(error,"아갤 뭐해 업데이트");try{Process.Start(r.page);}catch{}}
 else MessageBox.Show("업데이트하지 못했어요.\n"+error,"아갤 뭐해 업데이트");return;}
 var args=Environment.GetCommandLineArgs().Skip(1).Where(a=>a!="--updated").Select(a=>"\""+a.Replace("\"","")+"\"").ToList();args.Add("--updated");

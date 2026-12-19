@@ -72,7 +72,7 @@ quiet=Flag(a,6,quiet);pixels=Option(a,7,24,160,pixels);chatBubble=Flag(a,8,chatB
 share=Flag(a,10,false);allowThrow=Flag(a,11,false);tagsAlways=Flag(a,12,tagsAlways);
 chatAvatars=Flag(a,13,chatAvatars);danmaku=Flag(a,14,danmaku);autoUpdate=Flag(a,15,autoUpdate);bossIntro=Flag(a,16,bossIntro);
 }}catch(Exception ex){Report(ex);}
-settingsReady=true;
+SyncSharing();settingsReady=true;
 HandleDestroyed+=delegate{ReleaseKeys();};HandleCreated+=delegate{BindKeys();};BindKeys();
 FormClosing+=delegate{ReleaseKeys();StopTone();LeaveGroup();if(quick!=null)quick.Dispose();if(options!=null)options.Dispose();};
 FitPet(pixels);ApplyLook();}
@@ -153,6 +153,13 @@ if(quiet||volume==0)return;using(var m=new MemoryStream())using(var b=new Binary
 b.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));b.Write(3236);b.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));b.Write(16);b.Write((short)1);b.Write((short)1);b.Write(16000);b.Write(32000);b.Write((short)2);b.Write((short)16);b.Write(System.Text.Encoding.ASCII.GetBytes("data"));b.Write(3200);
 for(int i=0;i<1600;i++)b.Write((short)(volume*100*Math.Sin(i*0.34)*(1600-i)/1600));var bytes=m.ToArray();TaskSound(bytes);}}
 async void TaskSound(byte[] bytes){try{await System.Threading.Tasks.Task.Run(()=>{using(var p=new System.Media.SoundPlayer(new MemoryStream(bytes)))p.PlaySync();});}catch{}}
+CheckBox homeShare,groupShare;
+void SyncSharing(){
+if(homeShare!=null)homeShare.Checked=share;
+if(groupShare!=null)groupShare.Checked=share;}
+void SetSharing(bool value){
+if(value==share||!settingsReady)return;
+share=value;SyncSharing();SaveSettings(10);Sense();SharePreview(SharedState());if(group!=null)Network();}
 string SharedState(){
 if(!share||mode==6)return "";
 if(custom!="")return custom;
@@ -186,6 +193,9 @@ void Range(Control p,string s,int y,int lo,int hi,int value,string unit,Action<i
 var l=Place(p,new Label{Text=s+"   "+value+unit},22,y,228,36);
 var t=Place(p,new TrackBar{Minimum=lo,Maximum=hi,Value=value,TickStyle=TickStyle.None},250,y,342,44);
 t.ValueChanged+=delegate{act(t.Value);l.Text=s+"   "+t.Value+unit;SaveSettings();};}
+Label GroupNote(FlowLayoutPanel flow,string text){
+var line=new Label{Text=text,UseMnemonic=false,AutoSize=true,MaximumSize=new Size(584,0),Margin=new Padding(0,0,0,10),Padding=new Padding(0,2,0,3)};
+flow.Controls.Add(line);return line;}
 void Settings(int index){
 if(options==null){
 options=new Panel{Visible=false,Dock=DockStyle.Fill,BackColor=BackColor};Controls.Add(options);options.BringToFront();
@@ -224,16 +234,19 @@ else{near.Ask(choices.Text,nick.Text);hint.Text="요청 완료 · 방장이 승�
 var guide=Place(g,new Label{Text="인터넷 연결   ·   공개 중계 서버(EMQX) 사용   /   대화·상태 암호화",BackColor=Color.White},22,222,600,36);
 guide.BringToFront();
 connection.SelectedIndexChanged+=delegate{StopNear();guide.Visible=connection.SelectedIndex==0;hint.Text=guide.Visible?"친구에게 받은 코드를 붙여넣으세요.":"같은 공유기에서 검색합니다. 방 이름과 내부 IP가 표시됩니다.";};
-Check(g,"활동 공유  ·  직접 쓴 상태 또는 활동 분류만 공유 (탭 제목 제외)",261,share,b=>{share=b;SaveSettings(10);Sense();SharePreview(SharedState());if(group!=null)Network();});
-shareStatus=L(g,"",347);shareStatus.VisibleChanged+=delegate{SharePreview(SharedState());};
-L(g,"친구가 활동 공유를 켜야 상태가 보여요. 활동 숨김은 공유되지 않아요.",388);
+groupShare=Check(g,"활동 공유  ·  직접 쓴 상태 또는 활동 분류만 공유 (탭 제목 제외)",261,share,SetSharing);
+var notes=new FlowLayoutPanel{Location=new Point(22,346),FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink};
+g.Controls.Add(notes);
+shareStatus=GroupNote(notes,share?"내 공유 활동":"내 활동 공유 꺼짐");shareStatus.VisibleChanged+=delegate{SharePreview(SharedState());};
+GroupNote(notes,"친구가 활동 공유를 켜야 상태가 보여요. 활동 숨김은 공유되지 않아요.");
 Btn(g,"채팅 내역 창 열기",22,299,250,ChatWindow);Btn(g,"채팅창 열기  ·  Ctrl+Alt+I",284,299,323,Quick);
-L(g,"재실행 시 자동 연결됩니다. 그룹 나가기를 누르면 저장된 연결이 지워져요.\n공개 중계는 연결이 불안정할 수 있어요. 민감한 내용은 보내지 마세요.",444);
-var bubbleOpt=Place(g,new CheckBox{Text="채팅 말풍선",Checked=chatBubble},22,491,128,30);
+GroupNote(notes,"재실행 시 자동 연결됩니다. 그룹 나가기를 누르면 저장된 연결이 지워져요.\n공개 중계는 연결이 불안정할 수 있어요. 민감한 내용은 보내지 마세요.");
+var alerts=new Panel{Size=new Size(586,40),Margin=Padding.Empty};notes.Controls.Add(alerts);
+var bubbleOpt=Place(alerts,new CheckBox{Text="채팅 말풍선",Checked=chatBubble},0,4,128,30);
 bubbleOpt.CheckedChanged+=delegate{chatBubble=bubbleOpt.Checked;if(!chatBubble)ClearPops();SaveSettings();};
-var flyOpt=Place(g,new CheckBox{Text="티비플 효과",Checked=danmaku},152,491,124,30);flyOpt.CheckedChanged+=delegate{danmaku=flyOpt.Checked;SaveSettings();if(danmaku)FlyComment("채팅이 화면을 가로질러 흘러가요",false,true);};
-var bossOpt=Place(g,new CheckBox{Text="입장 연출",Checked=bossIntro},280,491,140,30);bossOpt.CheckedChanged+=delegate{bossIntro=bossOpt.Checked;SaveSettings();if(bossIntro&&!quiet)QueueBoss(OneGreeting(lines.Text,rng),nick.Text);};
-Btn(g,"알림 미리보기",425,487,182,()=>{if(quiet){MessageBox.Show("시스템 설정 → 표시 탭의 조용히 모드를 해제하세요.");return;}if(!desk.Visible)ToggleDesk();ChatNotice(new Party.Peer{id=group==null?"preview":group.id,name=nick.Text,msg="지금 뭐 해?"},pet);if(danmaku)FlyComment("지금 뭐 해?",true,true);});
+var flyOpt=Place(alerts,new CheckBox{Text="티비플 효과",Checked=danmaku},130,4,124,30);flyOpt.CheckedChanged+=delegate{danmaku=flyOpt.Checked;SaveSettings();if(danmaku)FlyComment("채팅이 화면을 가로질러 흘러가요",false,true);};
+var bossOpt=Place(alerts,new CheckBox{Text="입장 연출",Checked=bossIntro},258,4,140,30);bossOpt.CheckedChanged+=delegate{bossIntro=bossOpt.Checked;SaveSettings();if(bossIntro&&!quiet)QueueBoss(OneGreeting(lines.Text,rng),nick.Text);};
+Btn(alerts,"알림 미리보기",403,0,182,()=>{if(quiet){MessageBox.Show("시스템 설정 → 표시 탭의 조용히 모드를 해제하세요.");return;}if(!desk.Visible)ToggleDesk();ChatNotice(new Party.Peer{id=group==null?"preview":group.id,name=nick.Text,msg="지금 뭐 해?"},pet);if(danmaku)FlyComment("지금 뭐 해?",true,true);});
 var d=Page("  표시  ");
 silent=Check(d,"조용히 모드  ·  대사와 알림음 숨김",14,quiet,b=>{quiet=b;if(b)StopTone();until=DateTime.MinValue;Status();SaveSettings();});
 Range(d,"말풍선 표시 시간",77,1,30,seconds,"초",v=>seconds=v);
@@ -258,7 +271,7 @@ L(gen,"아갤 뭐해   "+Version+"    /    한국어\n그룹 대화는 메모리
 Btn(gen,"대화 기록 지우기",22,181,210,ClearChat);
 Btn(gen,"진단 정보 저장",245,181,210,()=>{using(var f=new SaveFileDialog{FileName="Agyael.txt"})if(f.ShowDialog()==DialogResult.OK)File.WriteAllText(f.FileName,Version+"\r\n"+Environment.OSVersion+"\r\nScreens="+Screen.AllScreens.Length+"\r\nHotkey errors="+notice);});
 L(gen,"계정 전환은 런처의 Google 버튼에서 할 수 있어요.\n프로필과 캐릭터는 이 PC에 저장됩니다.",260);
-Check(gen,"업데이트 자동 확인  ·  12시간마다 GitHub 확인",60,autoUpdate,b=>{autoUpdate=b;SaveSettings();});
+Check(gen,"업데이트 자동 확인  ·  시작 후 및 30분마다 GitHub 확인",60,autoUpdate,b=>{autoUpdate=b;SaveSettings();if(!b)DismissUpdate();else if(!basic)CheckUpdate(false);});
 Btn(gen,"지금 업데이트 확인",22,330,210,ApplyUpdate);StylePage();CharacterPage();
 pages=tabs.TabPages.Cast<TabPage>().ToArray();
 }
