@@ -31,18 +31,18 @@ quick.Paint+=(s,e)=>{var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
 using(var pen=new Pen(Color.FromArgb(171,177,187),2)){
 g.DrawLine(pen,16,1,416,1);g.DrawLine(pen,16,47,416,47);g.DrawLine(pen,1,16,1,32);g.DrawLine(pen,431,16,431,32);
 g.DrawArc(pen,1,1,30,30,180,90);g.DrawArc(pen,401,1,30,30,270,90);g.DrawArc(pen,401,17,30,30,0,90);g.DrawArc(pen,1,17,30,30,90,90);}};
-var grip=Place(quick,new Panel{Cursor=Cursors.SizeAll},7,6,31,36);
+var grip=Place(quick,new Panel{Cursor=Cursors.SizeAll},41,6,26,36);
 grip.Paint+=(s,e)=>{for(int i=0;i<6;i++)e.Graphics.FillEllipse(Brushes.Gray,10+i%2*6,10+i/2*6,3,3);};
 foreach(Control c in new Control[]{grip,quick}){
 c.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Left){slide=true;offset=quick.PointToClient(Cursor.Position);}};
 c.MouseMove+=(s,e)=>{if(slide&&e.Button==MouseButtons.Left)quick.Location=SafePoint(new Point(Cursor.Position.X-offset.X,Cursor.Position.Y-offset.Y));};
 c.MouseUp+=delegate{slide=false;RememberQuick();};}
-quickText=Place(quick,new TextBox{BorderStyle=BorderStyle.None,Font=new Font(Face,11),MaxLength=80},41,12,191,25);
+quickText=Place(quick,new TextBox{BorderStyle=BorderStyle.None,Font=new Font(Face,11),MaxLength=80},71,12,195,25);
 quickText.Top=(48-quickText.Height)/2;
-Pencil(quick,236,7);
-quickSend=Place(quick,new Button{Text="전송"},332,7,57,34);
-var close=Place(quick,new Button{Text="×",Font=new Font(Face,14)},390,7,34,34);
-var history=Place(quick,new Button{Text="≡",Font=new Font(Face,14)},294,7,36,34);history.Click+=delegate{ChatWindow();};
+Pencil(quick,269,7);
+quickSend=Place(quick,new Button{Text="전송"},325,7,62,34);
+var close=Place(quick,new Button{Text="×",Font=new Font(Face,14)},7,7,34,34);
+var history=Place(quick,new Button{Text="≡",Font=new Font(Face,14)},388,7,36,34);history.Click+=delegate{ChatWindow();};
 foreach(var b in new[]{quickSend,close,history}){b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;b.ForeColor=ForeColor;b.TabStop=false;}
 quickSend.Click+=delegate{QuickSubmit();};close.Click+=delegate{quick.Hide();};
 quick.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;quick.Hide();}else if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;QuickSubmit();}};

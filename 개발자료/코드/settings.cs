@@ -48,23 +48,36 @@ string cfg{get{return Path.Combine(root,"settings.txt");}}
 static int Option(string[] a,int i,int lo,int hi,int fallback){
 int n;return i<a.Length&&int.TryParse(a[i],out n)&&n>=lo&&n<=hi?n:fallback;}
 static bool Flag(string[] a,int i,bool fallback){return Option(a,i,0,1,fallback?1:0)==1;}
-bool settingsReady;
+bool settingsReady,showDesk=true;int[] lastSettings;
+int[] OptionsNow(){return new[]{edge,screen,seconds,volume,opacity,scale,quiet?1:0,pixels,chatBubble?1:0,chatSound?1:0,share?1:0,allowThrow?1:0,tagsAlways?1:0,chatAvatars?1:0,danmaku?1:0,autoUpdate?1:0,bossIntro?1:0,walk?1:0,follow?1:0,showDesk?1:0,desk.Left,desk.Top,allowStack?1:0};}
+static bool ValidSettings(string[] a){
+if(a.Length<7||a.Length>23||(a.Length>17&&a.Length<22))return false;
+int[] lo={0,0,1,0,20,70,0,24},hi={4,999,30,100,100,140,1,160};
+for(int i=0;i<a.Length;i++){int n;if(!int.TryParse(a[i],out n))return false;
+if(i<8?(n<lo[i]||n>hi[i]):(i<20||i==22)?(n!=0&&n!=1):(n< -1000000||n>1000000))return false;}return true;}
 void SaveSettings(int changedOption=-1){
-if(!settingsReady)return;
-string temp=cfg+"."+Guid.NewGuid().ToString("N")+".tmp";
+if(!settingsReady||desk.IsDisposed)return;
 try{
+var current=OptionsNow();
+if(changedOption<0&&lastSettings!=null&&current.SequenceEqual(lastSettings))return;
 Directory.CreateDirectory(root);
-var values=new[]{edge,screen,seconds,volume,opacity,scale,quiet?1:0,pixels,chatBubble?1:0,chatSound?1:0,share?1:0,allowThrow?1:0,tagsAlways?1:0,chatAvatars?1:0,danmaku?1:0,autoUpdate?1:0,bossIntro?1:0};
-if(File.Exists(cfg)){
-var old=File.ReadAllLines(cfg);
-if(old.Length>=13)foreach(int i in new[]{10,11})if(i!=changedOption)values[i]=Option(old,i,0,1,values[i]);}
-File.WriteAllLines(temp,values.Select(x=>x.ToString()));
-if(File.Exists(cfg))File.Replace(temp,cfg,null);else File.Move(temp,cfg);
-}catch(Exception ex){try{File.Delete(temp);}catch{}Report(ex);MessageBox.Show("설정을 저장하지 못했어요. 폴더 쓰기 권한과 중복 실행을 확인하세요.");}}
+using(var gate=File.Open(cfg+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
+string[] old;try{old=ReadOptions(cfg,ValidSettings);}catch(InvalidDataException){old=new string[0];}
+var values=current.Select(x=>x.ToString()).ToArray();
+if(lastSettings!=null)for(int i=0;i<Math.Min(values.Length,old.Length);i++)
+if(i!=changedOption&&current[i]==lastSettings[i]&&(i<20||i==22||(current[20]==lastSettings[20]&&current[21]==lastSettings[21])))values[i]=old[i];
+if(!values.SequenceEqual(old))WriteOptions(cfg,values,ValidSettings);
+lastSettings=current;}}
+catch(Exception ex){Report(ex);MessageBox.Show("설정을 저장하지 못했어요. 폴더 권한과 중복 실행을 확인해 주세요.");}}
+void RestorePoint(Point p){
+var area=Screen.FromRectangle(new Rectangle(p,desk.Size)).WorkingArea;
+int x=Math.Max(area.Left,Math.Min(area.Right-desk.Width,p.X)),y=Math.Max(area.Top,Math.Min(area.Bottom-desk.Height,p.Y));
+desk.Location=new Point(x,y);}
 void InitSettings(){
 ReadStyle();
-try{if(File.Exists(cfg)){
-var a=File.ReadAllLines(cfg);
+string[] a=new string[0];try{
+try{a=ReadOptions(cfg,ValidSettings);}catch(InvalidDataException ex){Report(ex);if(File.Exists(cfg))a=File.ReadAllLines(cfg);}
+if(a.Length>0){
 edge=Option(a,0,0,4,edge);if(a.Length==7&&edge==0)edge=2;
 screen=Option(a,1,0,Screen.AllScreens.Length,0);seconds=Option(a,2,1,30,seconds);
 volume=Option(a,3,0,100,volume);opacity=Option(a,4,20,100,opacity);scale=Option(a,5,70,140,scale);
@@ -72,18 +85,19 @@ quiet=Flag(a,6,quiet);pixels=Option(a,7,24,160,pixels);chatBubble=Flag(a,8,chatB
 share=Flag(a,10,false);allowThrow=Flag(a,11,false);tagsAlways=Flag(a,12,tagsAlways);
 chatAvatars=Flag(a,13,chatAvatars);danmaku=Flag(a,14,danmaku);autoUpdate=Flag(a,15,autoUpdate);bossIntro=Flag(a,16,bossIntro);
 }}catch(Exception ex){Report(ex);}
-SyncSharing();settingsReady=true;
+walking.Checked=Flag(a,17,true);anchor.Checked=Flag(a,18,true);showDesk=Flag(a,19,true);allowStack=Flag(a,22,false);
+SyncSharing();FitPet(pixels);if(a.Length>=22)RestorePoint(new Point(Option(a,20,-1000000,1000000,desk.Left),Option(a,21,-1000000,1000000,desk.Top)));ApplyLook();lastSettings=OptionsNow();settingsReady=true;
 HandleDestroyed+=delegate{ReleaseKeys();};HandleCreated+=delegate{BindKeys();};BindKeys();
 FormClosing+=delegate{ReleaseKeys();StopTone();LeaveGroup();if(quick!=null)quick.Dispose();if(options!=null)options.Dispose();};
-FitPet(pixels);ApplyLook();}
+}
 void ApplyLook(){desk.Opacity=opacity/100.0;talk.Font=new Font(Face,9*scale/100f);int w=Math.Min(218,180*scale/100);talk.SetBounds((220-w)/2,2,w,54);foreach(var v in friends.Values)v.Opacity=desk.Opacity;}
-void ToggleDesk(){motion.Interval=desk.Visible?250:33;if(desk.Visible)desk.Hide();else desk.Show();foreach(var v in friends.Values)v.Visible=desk.Visible;}
+void ToggleDesk(){showDesk=!desk.Visible;motion.Interval=showDesk?33:250;desk.Visible=showDesk;foreach(var v in friends.Values)v.Visible=showDesk;SaveSettings(19);if(syncChar!=null)syncChar();}
 protected override void WndProc(ref Message m){
 base.WndProc(ref m);if(m.Msg!=0x312)return;int i=m.WParam.ToInt32()-700;
 if(i==0)ToggleDesk();if(i==1){quiet=!quiet;if(quiet)StopTone();if(silent!=null)silent.Checked=quiet;until=DateTime.MinValue;Status();SaveSettings();}
-if(i>=2&&i<=5){edge=i-1;anchor.Checked=true;if(side!=null)side.SelectedIndex=edge;SaveSettings();Sense();}
+if(i>=2&&i<=5){edge=i-1;if(side!=null)side.SelectedIndex=edge;SaveSettings();Sense();}
 if(i==6)Quick();if(i==7)ChatWindow();}
-void LeaveGroup(){if(drawingWindow!=null)drawingWindow.Close();sync.Stop();airborne.Clear();lastThrow.Clear();if(quick!=null){quick.Hide();quickText.Clear();}ClearPops();StopNear();if(connection!=null)connection.Enabled=true;if(hint!=null)hint.Text=connection.SelectedIndex==0?"코드가 있는 친구만 입장할 수 있어요.":"같은 공유기에서 그룹 찾기를 눌러 주세요.";if(group!=null)group.Dispose();group=null;foreach(var v in friends.Values)v.Dispose();friends.Clear();seenMsg.Clear();ClearChat();ChatHeader();if(info!=null)info.Text="참여 중인 그룹 없음";}
+void LeaveGroup(){FlushGroupTime();StopBanners();if(drawingWindow!=null)drawingWindow.Close();sync.Stop();ClearTower();airborne.Clear();lastThrow.Clear();if(quick!=null){quick.Hide();quickText.Clear();}ClearPops();StopNear();if(connection!=null)connection.Enabled=true;if(hint!=null)hint.Text=connection.SelectedIndex==0?"코드가 있는 친구만 입장할 수 있어요.":"같은 공유기에서 그룹 찾기를 눌러 주세요.";if(group!=null)group.Dispose();group=null;foreach(var v in friends.Values)v.Dispose();friends.Clear();seenMsg.Clear();ClearChat();ChatHeader();if(info!=null)info.Text="참여 중인 그룹 없음";}
 bool chatBubble=true,chatSound=true;
 class Pop:PetWindow{
 public long end;public Control actor;public bool testing;
@@ -141,10 +155,15 @@ var r=parent.RectangleToScreen(actor.Bounds);
 var a=Screen.FromRectangle(r).WorkingArea;
 int w=v.bubble.Width,h=v.bubble.Height;
 int x=Math.Max(a.Left,Math.Min(a.Right-w,r.Left+r.Width/2-w/2));
+if(group!=null&&riding.Count>0){
+string top=pair.Key;for(int j=0;j<12&&Carrying(top);j++)top=riding.First(k=>k.Value==top).Key;
+var head=Body(top);if(head!=null&&top!=pair.Key){var high=BodyRect(head);r.Y=high.Top-56;}}
 int y=r.Top-h-4;
 if(y<a.Top)y=Math.Min(a.Bottom-h,r.Bottom+4);
 var box=new Rectangle(x,y,w,h);
 while(busy.Any(z=>z.IntersectsWith(box))&&box.Top-h-3>=a.Top)box.Y-=h+3;
+if(busy.Any(z=>z.IntersectsWith(box))){
+for(int j=1;j<=busy.Count+1;j++){int dx=(w+5)*((j+1)/2)*(j%2==1?1:-1);var next=new Rectangle(x+dx,box.Y,w,h);if(a.Contains(next)&&!busy.Any(z=>z.IntersectsWith(next))){box=next;break;}}}
 busy.Add(box);
 if(!v.Visible){v.Location=box.Location;v.Show();v.TrimExtra();}
 if(v.Location!=box.Location)v.Location=box.Location;
@@ -174,7 +193,7 @@ if(shareStatus.Text!=line)shareStatus.Text=line;}
 void Network(){PollRooms();
 if(group==null)return;
 if(group.Online&&!sync.Enabled)sync.Start();
-try{group.allowToss=allowThrow;group.greeting=lines.Text;group.SetSprite(MySprite());string value=SharedState();group.Pulse(nick.Text,value);SharePreview(value);
+try{group.stackOK=allowStack;group.entryEffect=ActiveEffect;group.allowToss=allowThrow;group.greeting=lines.Text;group.SetSprite(MySprite());string value=SharedState();group.Pulse(nick.Text,value);SharePreview(value);
 RememberGroup();ChatHeader();var caption=group.name+"   ·   "+group.status+"   ·   "+group.members.Count+"/12명\n"+string.Join("   ",group.members.Values.Select(p=>p.name+(p.id==group.id?" (나)":"")+(string.IsNullOrEmpty(p.state)?" · 활동 미공유":" · "+p.state)));
 if(info.Text!=caption)info.Text=caption;
 if(pops.Count>0)UpdatePops();
@@ -185,7 +204,7 @@ if(fresh){seenMsg[p.id]=p.seq;AddChat(p.id,p.name,p.msg,p.id==group.id);FlyComme
 if(p.id==group.id){if(fresh)ChatNotice(p,pet);continue;}
 ShowFriend(p,fresh);if(fresh)ChatNotice(p,friends[p.id].Controls[1]);}
 while(group.drawings.Count>0){var d=group.drawings.Dequeue();DisplayDrawing(d.owner,d.pixels);}
-Entrances();
+SyncTower();Entrances();
 }catch{info.Text="연결 오류 · 같은 네트워크인지 확인하세요.";}}
 TabPage Page(string s){var p=new TabPage(s){BackColor=BackColor,AutoScroll=true};tabs.TabPages.Add(p);return p;}
 T Place<T>(Control p,T c,int x,int y,int w,int h)where T:Control{c.Bounds=new Rectangle(x,y,w,h);p.Controls.Add(c);return c;}
@@ -248,7 +267,7 @@ var alerts=new Panel{Size=new Size(586,40),Margin=Padding.Empty};notes.Controls.
 var bubbleOpt=Place(alerts,new CheckBox{Text="채팅 말풍선",Checked=chatBubble},0,4,128,30);
 bubbleOpt.CheckedChanged+=delegate{chatBubble=bubbleOpt.Checked;if(!chatBubble)ClearPops();SaveSettings();};
 var flyOpt=Place(alerts,new CheckBox{Text="티비플 효과",Checked=danmaku},130,4,124,30);flyOpt.CheckedChanged+=delegate{danmaku=flyOpt.Checked;SaveSettings();if(danmaku)FlyComment("채팅이 화면을 가로질러 흘러가요",false,true);};
-var bossOpt=Place(alerts,new CheckBox{Text="입장 연출",Checked=bossIntro},258,4,140,30);bossOpt.CheckedChanged+=delegate{bossIntro=bossOpt.Checked;SaveSettings();if(bossIntro&&!quiet)QueueBoss(OneGreeting(lines.Text,rng),nick.Text);};
+var bossOpt=Place(alerts,new CheckBox{Text="입장 연출",Checked=bossIntro},258,4,140,30);bossOpt.CheckedChanged+=delegate{bossIntro=bossOpt.Checked;SaveSettings();if(!bossIntro)StopBanners();else if(!quiet)QueueBoss(OneGreeting(lines.Text,rng),nick.Text,ActiveEffect,null,true);};
 Btn(alerts,"알림 미리보기",403,0,182,()=>{if(quiet){MessageBox.Show("시스템 설정 → 표시 탭의 조용히 모드를 해제하세요.");return;}if(!desk.Visible)ToggleDesk();ChatNotice(new Party.Peer{id=group==null?"preview":group.id,name=nick.Text,msg="지금 뭐 해?"},pet);if(danmaku)FlyComment("지금 뭐 해?",true,true);});
 var d=Page("  표시  ");
 silent=Check(d,"조용히 모드  ·  대사와 알림음 숨김",14,quiet,b=>{quiet=b;if(b)StopTone();until=DateTime.MinValue;Status();SaveSettings();});
@@ -261,15 +280,15 @@ Check(d,"채팅 내역에 프로필 사진 표시",360,chatAvatars,b=>{chatAvata
 var pos=Page("  화면 배치  ");L(pos,"모니터",24);
 var mon=Place(pos,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},22,74,550,32);mon.Items.Add("주 모니터 (기본)");foreach(var a in Screen.AllScreens)mon.Items.Add(a.DeviceName+"    "+a.Bounds.Size);mon.SelectedIndex=screen;
 L(pos,"산책 위치",135);side=Place(pos,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},22,185,550,32);side.Items.AddRange(new object[]{"활성 창 테두리 따라가기","상단","하단 · 작업표시줄 위 (기본)","좌측","우측"});side.SelectedIndex=edge;
-mon.SelectedIndexChanged+=delegate{screen=mon.SelectedIndex;if(screen!=0&&edge==0)side.SelectedIndex=2;anchor.Checked=true;SaveSettings();Sense();};
-side.SelectedIndexChanged+=delegate{edge=side.SelectedIndex;if(edge==0)mon.SelectedIndex=0;anchor.Checked=true;SaveSettings();Sense();};
+mon.SelectedIndexChanged+=delegate{screen=mon.SelectedIndex;if(screen!=0&&edge==0)side.SelectedIndex=2;SaveSettings();Sense();};
+side.SelectedIndexChanged+=delegate{edge=side.SelectedIndex;if(edge==0)mon.SelectedIndex=0;SaveSettings();Sense();};
 var audio=Page("소리");AudioPage(audio);
 var hot=Page("  단축키  ");L(hot,"Ctrl + Alt 와 함께 누르세요.",25);L(hot,"H     캐릭터 표시 전환                 M     조용히 모드\n방향키     모니터 상하좌우 배치",92);L(hot,"I     채팅창 열기 / 닫기\nR     채팅 내역 열기 / 닫기",168);hotStatus=L(hot,KeyStatus(),240);Btn(hot,"단축키 다시 등록",22,300,212,()=>{ReleaseKeys();BindKeys();});
 hot.VisibleChanged+=delegate{if(hot.Visible)BindKeys();};
 var gen=Page("  일반 · 정보  ");
-const string path=@"Software\Microsoft\Windows\CurrentVersion\Run";
-using(var k=Registry.CurrentUser.OpenSubKey(path)){
-Check(gen,"Windows 로그인 시 자동 실행",20,k!=null&&k.GetValue("Agyael_Baekmanian")!=null,b=>{try{using(var w=Registry.CurrentUser.CreateSubKey(path)){if(b)w.SetValue("Agyael_Baekmanian","\""+Application.ExecutablePath+"\"");else w.DeleteValue("Agyael_Baekmanian",false);}}catch{MessageBox.Show("자동 실행 설정을 변경할 수 없어요.");}});}
+
+var autostart=Check(gen,"Windows 로그인 시 자동 실행",20,StartupEnabled(),SetStartup);
+autostart.Enabled=Profile==""&&!basic;
 L(gen,"아갤 뭐해   "+Version+"    /    한국어\n그룹 대화는 메모리에만 보관하며 그룹을 나가면 지워집니다.",100);
 Btn(gen,"대화 기록 지우기",22,181,210,ClearChat);
 Btn(gen,"진단 정보 저장",245,181,210,()=>{using(var f=new SaveFileDialog{FileName="Agyael.txt"})if(f.ShowDialog()==DialogResult.OK)File.WriteAllText(f.FileName,Version+"\r\n"+Environment.OSVersion+"\r\nScreens="+Screen.AllScreens.Length+"\r\nHotkey errors="+notice);});

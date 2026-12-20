@@ -95,9 +95,9 @@ Read(a[2],null);if(members.ContainsKey(from)){stamps[from]=stamp;if(stamps.Count
 }else if(!host&&a[1]=="G"&&a.Length>=4&&a.Length<=15){
 long old;if(stamps.TryGetValue("host",out old)&&stamp<=old)continue;stamps["host"]=stamp;
 if(!a.Skip(3).Any(row=>row.StartsWith(id+"\t")))continue;
-last=now;name=Clean(a[2],24);foreach(var row in a.Skip(3))Read(row,null);
+last=now;name=Clean(a[2],24);foreach(var row in a.Skip(3))Read(row,null);Snapshot(a.Skip(3));
 }}catch{}}
-status=relay.error!=""?relay.error:host?"인터넷 방장":(now-last).TotalSeconds<10?"인터넷 연결됨":(now-started).TotalSeconds<12?"방장 응답 대기":"방장 대기 중 · 코드 및 정원 확인";
+ResolveStacks();status=relay.error!=""?relay.error:host?"인터넷 방장":(now-last).TotalSeconds<10?"인터넷 연결됨":(now-started).TotalSeconds<12?"방장 응답 대기":"방장 대기 중 · 코드 및 정원 확인";
 string payload=host?"G\n"+Clean(name,24)+"\n"+string.Join("\n",members.Values.Select(Row)):"P\n"+Row(members[id]);
 if(ticks>=next||payload!=prev){relay.Send(Pack(ticks+"\n"+payload));prev=payload;next=ticks+TimeSpan.TicksPerSecond*2;}
 if(SpriteDue(now))relay.Send(Pack(ticks+"\nI\n"+id+"\n"+mySprite));

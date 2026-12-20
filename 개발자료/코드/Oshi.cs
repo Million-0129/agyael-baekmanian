@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("아갤 뭐해")]
 [assembly:System.Reflection.AssemblyProduct("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyVersion("1.0.10.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.13.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -61,7 +61,7 @@ void OpenHome(){if(settingsReady&&notice!="")BindKeys();if(options!=null)options
 void Quit(){exiting=true;Close();}
 protected override void OnFormClosing(FormClosingEventArgs e){
 if(!exiting&&e.CloseReason==CloseReason.UserClosing){
-e.Cancel=true;Save();if(!desk.Visible)ToggleDesk();Hide();return;}
+e.Cancel=true;SaveSettings();Save();Hide();return;}
 if(tray!=null){tray.Visible=false;tray.Dispose();}base.OnFormClosing(e);}
 void TrayStart(){
 if(Environment.OSVersion.Platform!=PlatformID.Win32NT)return;
@@ -83,12 +83,12 @@ if(mode!=0)return modes[mode];
 if(run)return groupView?"집중 중":"집중 중 · "+Math.Max(0,(int)Math.Ceiling((end-DateTime.Now).TotalMinutes))+"분";
 return !groupView&&showTitle&&localTitle!=""?localTitle:activity;}
 void SaveActivity(){
-File.WriteAllLines(Path.Combine(dir,"activity.txt"),new[]{custom,showTitle?"1":"0",mode.ToString()});
+StoreOptions(Path.Combine(dir,"activity.txt"),new[]{custom,showTitle?"1":"0",mode.ToString()},ValidActivity);
 foreach(ToolStripMenuItem it in modesMenu.DropDownItems)it.Checked=it.Text==modes[mode];if(syncChar!=null)syncChar();
 localTitle="";until=DateTime.MinValue;Sense();Status();SharePreview(SharedState());if(share&&group!=null)Network();}
 void LoadActivity(){
 custom=localTitle="";mode=0;showTitle=true;
-try{var a=File.ReadAllLines(Path.Combine(dir,"activity.txt"));if(a.Length==3){custom=a[0];showTitle=a[1]=="1";int n;if(int.TryParse(a[2],out n)&&n>=0&&n<modes.Length)mode=n;}}catch{}
+try{var a=ReadOptions(Path.Combine(dir,"activity.txt"),ValidActivity);if(a.Length==3){custom=a[0];showTitle=a[1]=="1";int n;if(int.TryParse(a[2],out n)&&n>=0&&n<modes.Length)mode=n;}}catch{}
 if(manual!=null){manual.Text=custom;titles.Checked=showTitle;}
 foreach(ToolStripMenuItem it in modesMenu.DropDownItems)it.Checked=it.Text==modes[mode];}
 
@@ -115,13 +115,13 @@ int pixels=36;
 long hoverEnd;
 void FitPet(int n){
 Recover();pixels=n;desk.Top+=pet.Width-n;pet.SetBounds((220-n)/2,60,n,n);desk.Height=n+60;floorUntil=0;Sense();
-if(follow&&edge==2)desk.Top=ledge.Top;}
+if(follow&&edge==2)desk.Top=ledge.Top;else if(!follow)RestorePoint(desk.Location);}
 void ShowInfo(){
 var pos=desk.PointToClient(Cursor.Position);
 bool over=pet.Bounds.Contains(pos)||(talk.Visible&&talk.Bounds.Contains(pos));
 if(over){bool entering=watch.ElapsedMilliseconds>=hoverEnd;hoverEnd=watch.ElapsedMilliseconds+320;if(entering){Sense();Status();}}
-bool visible=!(group!=null&&pops.ContainsKey(group.id))&&!drag&&!held&&flight==null&&((watch.ElapsedMilliseconds<hoverEnd)||(!quiet&&DateTime.Now<until));
-if(talk.Visible!=visible)talk.Visible=visible;}
+bool visible=!(group!=null&&(Carrying(group.id)||pops.ContainsKey(group.id)))&&!drag&&!held&&flight==null&&((watch.ElapsedMilliseconds<hoverEnd)||(!quiet&&DateTime.Now<until));
+if(talk.Visible!=visible)talk.Visible=visible;if(talk.Image!=null&&DateTime.Now>=until)talk.Image=null;}
 long nextStep,lastDragDraw;
 Timer sync=new Timer{Interval=100};
 void Frame(){
@@ -129,7 +129,7 @@ long now=watch.ElapsedMilliseconds;
 bool fast=held||drag||flight!=null;
 if(desk.Visible&&(fast||now>=nextStep)){
 MovePet();if(!fast)nextStep=now+30;}
-if(desk.Visible&&airborne.Count>0)FlyFriends();if(desk.Visible)WalkFriends();
+if(desk.Visible&&airborne.Count>0)FlyFriends();if(desk.Visible){WalkFriends();PlaceTower();}
 if(pops.Count!=0)UpdatePops();
 int interval=!desk.Visible?250:(held||drag||flight!=null||airborne.Count>0)?15:(!follow||!walk)?95:33;
 if(motion.Interval!=interval)motion.Interval=interval;
@@ -139,7 +139,7 @@ if(!desk.Visible||pet.ContextMenuStrip.Visible)return;
 if(drag||held){
 if((Control.MouseButtons&MouseButtons.Left)!=0){TrackPointer(Cursor.Position);return;}
 drag=held=false;Pose(-1);}
-if(flight!=null){Fly();return;}ShowInfo();if(updateNote!=null&&updateNote.Visible)return;if(watch.ElapsedMilliseconds<pauseUntil)return;
+if(flight!=null){Fly();return;}ShowInfo();if(group!=null&&OnHead(group.id))return;if(updateNote!=null&&updateNote.Visible)return;if(watch.ElapsedMilliseconds<pauseUntil)return;
 if(ledge.Width<=0)DefaultPath();
 bool moving=false;
 if(follow){
@@ -150,15 +150,15 @@ if(walk&&watch.ElapsedMilliseconds>=hoverEnd&&ledge.Width>0&&rest--<=0){
 int dx=Advance(speed,ref subpixel);x+=direction*dx;moving=true;
 if((direction<0&&x<=ledge.Left)||(direction>0&&x>=ledge.Right)){direction=-direction;rest=28;x=Math.Max(ledge.Left,Math.Min(ledge.Right,x));}}
 var dest=vertical?new Point(ledge.Top,x):new Point(x,ledge.Top);if(desk.Location!=dest)desk.Location=dest;}
-if(moving)step=(step+Math.Min(8,speed))%48;Pose(moving?(direction==1?2:0)+(step<24?1:0):-1);
+if(moving&&walk)walkedSinceTick=true;if(moving)step=(step+Math.Min(8,speed))%48;Pose(moving?(direction==1?2:0)+(step<24?1:0):-1);
 pet.Top=58+(moving&&step<24?0:2);}
 void SetupPet(ContextMenuStrip m){
 for(int i=0;i<4;i++){var b=new Bitmap(cat);if(i%2==1){using(var g=Graphics.FromImage(b)){g.CompositingMode=System.Drawing.Drawing2D.CompositingMode.SourceCopy;g.FillRectangle(Brushes.Transparent,8,27,16,5);g.DrawImage(cat,new Rectangle(7,26,7,4),8,27,7,4,GraphicsUnit.Pixel);g.DrawImage(cat,new Rectangle(19,27,7,4),17,27,7,4,GraphicsUnit.Pixel);}}
 if(i>=2)b.RotateFlip(RotateFlipType.RotateNoneFlipX);frames[i]=new Bitmap(384,384);using(var g=Graphics.FromImage(frames[i])){g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;g.DrawImage(b,0,0,384,384);}b.Dispose();}
 desk.Font=new Font(Face,9);talk.BackColor=Color.White;talk.ForeColor=ForeColor;talk.FlatAppearance.BorderSize=1;talk.SetBounds(20,6,180,48);talk.UseMnemonic=false;
 pet.SetBounds(92,60,36,36);desk.Height=96;talk.Visible=false;
-var link=anchor=new ToolStripMenuItem("산책 경로 사용"){Checked=true,CheckOnClick=true};link.CheckedChanged+=delegate{follow=link.Checked;if(follow)Sense();};
-var stroll=walking=new ToolStripMenuItem("자동 산책"){Checked=true,CheckOnClick=true};stroll.CheckedChanged+=delegate{walk=stroll.Checked;if(walk){anchor.Checked=true;pauseUntil=0;}};
+var link=anchor=new ToolStripMenuItem("산책 경로 사용"){Checked=true,CheckOnClick=true};link.CheckedChanged+=delegate{follow=link.Checked;if(follow)Sense();SaveSettings(18);if(settingsReady&&syncChar!=null)syncChar();};
+var stroll=walking=new ToolStripMenuItem("자동 산책"){Checked=true,CheckOnClick=true};stroll.CheckedChanged+=delegate{walk=stroll.Checked;if(walk)pauseUntil=0;SaveSettings(17);if(settingsReady&&syncChar!=null)syncChar();};
 var states=modesMenu=new ToolStripMenuItem("활동 표시");
 foreach(string title in modes){var item=new ToolStripMenuItem(title);item.Checked=title==modes[0];states.DropDownItems.Add(item);
 item.Click+=delegate{mode=Array.IndexOf(modes,title);custom="";if(manual!=null)manual.Clear();SaveActivity();};}
@@ -179,7 +179,8 @@ Oshi(){
 Text="아갤 뭐해";try{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch{}ClientSize=new Size(680,659);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
 Font=new Font(Face,10);BackColor=Color.White;ForeColor=Color.FromArgb(35,37,42);
 Controls.Add(new Label{Text="♥  아갤 뭐해",Font=new Font(Font,FontStyle.Bold),Bounds=new Rectangle(20,21,124,29)});
-score=B("",144,12,124,()=>RoomSay("집중 타이머를 끝까지 하거나 카드 맞추기를 다 맞히면 칭찬스티커를 한 장 줄게! 모은 스티커로 방을 꾸밀 수 있어."),pink);
+score=B("",144,12,124,OpenShop,Color.White);score.Image=StickerIcon();score.TextImageRelation=TextImageRelation.ImageBeforeText;score.FlatAppearance.BorderColor=Color.FromArgb(205,212,202);
+score.AccessibleName="칭찬스티커 상점";FormClosed+=delegate{score.Image.Dispose();};
 theme=B("",276,12,176,Decor,mint);
 login=B("Google 로그인",460,12,200,Login,Color.White);
 room.Bounds=new Rectangle(20,60,640,320);room.Image=asset("room");Controls.Add(room);
@@ -193,37 +194,37 @@ desk.Controls.Add(pet);pet.Bounds=new Rectangle(30,58,160,160);room.Controls.Add
 avatar.Click+=delegate{RoomSay(PickOne(lines.Text));};
 pet.MouseDown+=Grab;pet.MouseMove+=Pull;pet.MouseUp+=ReleasePet;pet.MouseCaptureChanged+=delegate{if(!pet.Capture)held=false;};
 var menu=new ContextMenuStrip{Font=Font};SetupPet(menu);menu.Items.Add("런처 열기",null,(s,e)=>OpenHome());menu.Items.Add("채팅창 열기    Ctrl+Alt+I",null,(s,e)=>Quick());menu.Items.Add("채팅 내역    Ctrl+Alt+R",null,(s,e)=>ChatWindow());menu.Items.Add("캐릭터 설정",null,(s,e)=>Settings(7));menu.Items.Add(modesMenu);menu.Items.Add("산책 다시 시작",null,(s,e)=>ResumeWalk());menu.Items.Add("숨기기",null,(s,e)=>ToggleDesk());menu.Items.Add("종료",null,(s,e)=>Quit());pet.ContextMenuStrip=menu;
-desk.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;desk.Hide();}};
+desk.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;if(desk.Visible)ToggleDesk();}};
 BuildLauncher();
 room.Paint+=(s,e)=>{var g=e.Graphics;if(style>0){
 for(int i=0;i<7;i++)g.DrawString(style==1?"♥":"★",spark,Brushes.Silver,14+i*97,4+(i%2)*18);}};
-sync.Tick+=delegate{if(group!=null&&group.Online)Network();};FormClosing+=delegate{sync.Dispose();};tick.Interval=500;tick.Tick+=(s,e)=>{if(updateNote!=null)RefreshUpdateNote();if((desk.Visible||share)&&!held&&!drag&&flight==null){Sense();Status();}else if(share&&mode==0&&custom==""&&!noTracking&&watch.ElapsedMilliseconds>=senseRetry)Sense();if(group==null||!group.Online)Network();if(Visible&&WindowState!=FormWindowState.Minimized&&avatar.Visible&&photo==cat){avatar.Top=32+DateTime.Now.Second%2*4;}
-if(run){var t=end-DateTime.Now;if(t.TotalSeconds<=0){ToggleFocus();stars++;Save();Say("집중 끝! 칭찬스티커 한 장 받았어!");Sound();}else clock.Text=t.ToString(@"hh\:mm\:ss")+"  중지";}};
+sync.Tick+=delegate{if(group!=null&&group.Online)Network();};FormClosing+=delegate{sync.Dispose();};tick.Interval=500;tick.Tick+=(s,e)=>{RewardTick();if(updateNote!=null)RefreshUpdateNote();if((desk.Visible||share)&&!held&&!drag&&flight==null){Sense();Status();}else if(share&&mode==0&&custom==""&&!noTracking&&watch.ElapsedMilliseconds>=senseRetry)Sense();if(group==null||!group.Online)Network();if(Visible&&WindowState!=FormWindowState.Minimized&&avatar.Visible&&photo==cat){avatar.Top=32+DateTime.Now.Second%2*4;}
+if(run){var t=end-DateTime.Now;if(t.TotalSeconds<=0){ToggleFocus();Award(10,"집중 완료");Sound();}else clock.Text=t.ToString(@"hh\:mm\:ss")+"  중지";}};
 
-if(basic)root=Path.Combine(Path.GetTempPath(),"AgyaelSafe_Baekmanian");LoadUser("guest");Shown+=delegate{if(basic)Text+="  (안전 모드)";try{InitSettings();}catch(Exception e){Report(e);}try{StartUpdates();}catch(Exception e){Report(e);}TrayStart();desk.Show();Status();tick.Start();RestoreGroup();};FormClosing+=delegate{Save();tick.Stop();desk.Dispose();};
+if(basic)root=Path.Combine(Path.GetTempPath(),"AgyaelSafe_Baekmanian");LoadUser("guest");Shown+=delegate{if(basic)Text+="  (안전 모드)";RepairStartup();try{InitSettings();}catch(Exception e){Report(e);}try{StartUpdates();}catch(Exception e){Report(e);}TrayStart();if(showDesk)desk.Show();Status();tick.Start();RestoreGroup();};FormClosing+=delegate{SaveSettings();FlushGroupTime();Save();tick.Stop();desk.Dispose();};
 }
 void LoadUser(string id){LeaveGroup();if(run)ToggleFocus();dir=Path.Combine(root,id);Directory.CreateDirectory(dir);string[] a=File.Exists(dir+"/info")?File.ReadAllLines(dir+"/info"):new[]{"모찌","0","0","오늘도 만나러 왔네!","한 컷만 더 그려볼까?","손목 풀고 물 한 잔 ♡"};
 if(a.Length<3){File.Copy(dir+"/info",dir+"/info."+DateTime.UtcNow.Ticks+".bak");a=new[]{"모찌","0","0","안녕!"};}nick.Text=a[0];int.TryParse(a[1],out stars);int.TryParse(a[2],out style);if(style<0||style>2)style=0;lines.Text=Intro(a);
-RestorePet();LoadActivity();Save();if(tick.Enabled)RestoreGroup();}
-void Save(){File.WriteAllLines(dir+"/info",new[]{nick.Text,stars.ToString(),style.ToString(),lines.Text});score.Text="칭찬스티커 "+stars+"장";theme.Text=Themes[style]+"  ·  방 꾸미기 1장";room.Invalidate();}
+RestorePet();LoadActivity();LoadWallet();Save();if(tick.Enabled)RestoreGroup();}
+void Save(){File.WriteAllLines(dir+"/info",new[]{nick.Text,stars.ToString(),style.ToString(),lines.Text});RefreshBalance();theme.Text=Themes[style]+"  ·  방 꾸미기 1장";room.Invalidate();}
 static readonly string[] Themes={"기본","하트","별빛"};
-void Decor(){if(stars<1){RoomSay("칭찬스티커 한 장으로 방 분위기를 바꿀 수 있어! 지금은 스티커가 모자라. 카드 한 판 어때?");return;}style=(style+1)%3;stars--;Save();RoomSay("칭찬스티커 한 장으로 방을 '"+Themes[style]+"' 테마로 꾸몄어! 다시 누르면 기본 → 하트 → 별빛 순서로 바뀌어.");}
-void SetPic(Image im){var old=photo;photo=im;avatar.Image=pet.Image=im;if(old!=null&&old!=cat)old.Dispose();}
+void Decor(){if(!SpendTheme())return;style=(style+1)%3;Save();RoomSay("스티커 1장으로 "+Themes[style]+" 테마를 적용했어!");}
+void SetPic(Image im){if(settingsReady)FitPet(pixels);var old=photo;photo=im;avatar.Image=pet.Image=im;if(old!=null&&old!=cat)old.Dispose();}
 int speed=4,subpixel;string selected="";
 string Shelf{get{return Path.Combine(dir,"characters");}}
-void StorePet(){File.WriteAllLines(dir+"/pet.cfg",new[]{speed.ToString(),selected});}
+void StorePet(){StoreOptions(dir+"/pet.cfg",new[]{speed.ToString(),selected},ValidPet);}
 static int ParseSpeed(string s){int n;return int.TryParse(s,out n)&&n>=1&&n<=12?n:4;}
 static int Advance(int units,ref int remainder){remainder+=units;int n=remainder/2;remainder%=2;return n;}
 Image ReadPet(string key){if(key.EndsWith(".pack"))return DiskImage(Path.Combine(PackDir(key),"idle.png"));return Image.FromStream(new MemoryStream(File.ReadAllBytes(Path.Combine(Shelf,key))),true,true);}
-void Choose(string key){
-var im=key==""?cat:ReadPet(key);SetPic(im);ReadSet(key);selected=key;StorePet();}
+void Choose(string key,bool save=true){
+var im=key==""?cat:ReadPet(key);SetPic(im);ReadSet(key);selected=key;if(save)StorePet();}
 void RestorePet(){
 Directory.CreateDirectory(Shelf);speed=4;string key="";
-if(File.Exists(dir+"/pet.cfg")){
-var a=File.ReadAllLines(dir+"/pet.cfg");if(a.Length>0)speed=ParseSpeed(a[0]);
+string[] a;try{a=ReadOptions(dir+"/pet.cfg",ValidPet);}catch(InvalidDataException ex){Report(ex);a=new string[0];}
+if(a.Length>0){speed=ParseSpeed(a[0]);
 if(a.Length>1&&Path.GetFileName(a[1])==a[1]&&(a[1].EndsWith(".pet")||a[1].EndsWith(".pack")))key=a[1];}
 else if(File.Exists(dir+"/pic")){key="이전 캐릭터.pet";if(!File.Exists(Path.Combine(Shelf,key)))File.Copy(dir+"/pic",Path.Combine(Shelf,key));}
-try{Choose(key);}catch{Choose("");}}
+try{Choose(key,false);}catch{Choose("",false);}}
 void Gallery(){
 if(!login.Enabled)return;
 using(var f=new Form{Text="아갤 뭐해  ·  내 캐릭터",Icon=Icon,ClientSize=new Size(620,512),StartPosition=FormStartPosition.CenterScreen,Font=Font,BackColor=BackColor,ForeColor=ForeColor,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false})
@@ -272,7 +273,7 @@ reload.Click+=delegate{rescan();};
 f.Activated+=delegate{if(fromFolder){fromFolder=false;rescan();}};
 refresh();f.ShowDialog(this);thumbs.Images.Clear();foreach(var bmp in pool)bmp.Dispose();}}
 string PickOne(string s){var a=s.Split(new[]{'|','\r','\n'},StringSplitOptions.RemoveEmptyEntries);return a.Length==0?"안녕!":a[rng.Next(a.Length)];}
-void Say(string s){if(quiet){Status();return;}until=DateTime.Now.AddSeconds(seconds);talk.Text=nick.Text+"  ♡\n"+s;}
+void Say(string s){talk.Image=null;if(quiet){Status();return;}until=DateTime.Now.AddSeconds(seconds);talk.Text=nick.Text+"  ♡\n"+s;}
 void Speak(){Say(PickOne(lines.Text));}
 void ToggleFocus(){run=!run;min.Enabled=!run;clock.Text=run?"집중 중 · 중지":"분 집중 시작";if(run){end=DateTime.Now.AddMinutes((int)min.Value);Say("옆에서 기다릴게!");}}
 void Game(){

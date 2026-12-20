@@ -17,6 +17,21 @@ using(var test=new Font("조선굴림체",10))if(test.Name=="조선굴림체"||t
 
 // 테스트용: --profile=이름 으로 켜면 프로필 폴더를 따로 쓴다 (한 PC에서 두 개 띄워 그룹 시험)
 static string Profile="";
+const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run",RunName="Agyael_Baekmanian";
+bool StartupEnabled(){
+try{using(var k=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey))return k!=null&&k.GetValue(RunName)!=null;}
+catch(Exception ex){Report(ex);return false;}}
+void SetStartup(bool on){
+if(Profile!=""||basic)return;
+try{using(var k=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey)){
+if(on)k.SetValue(RunName,"\""+Application.ExecutablePath+"\"");else k.DeleteValue(RunName,false);}}
+catch(Exception ex){Report(ex);MessageBox.Show("자동 실행 설정을 변경할 수 없어요.");}}
+void RepairStartup(){
+if(Profile!=""||basic||Environment.OSVersion.Platform!=PlatformID.Win32NT)return;
+try{using(var k=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey)){
+var old=k==null?null:k.GetValue(RunName) as string;
+if(old!=null&&!string.Equals(old,"\""+Application.ExecutablePath+"\"",StringComparison.OrdinalIgnoreCase)&&(!File.Exists(old.Trim('"'))||justUpdated))SetStartup(true);}}
+catch(Exception ex){Report(ex);}}
 static string Report(Exception ex){
 string t=DateTime.Now+"   v"+Version+"\r\n"+ex+"\r\n";
 foreach(string dir in new[]{Path.Combine(Application.StartupPath,"진단"),Path.Combine(Path.GetTempPath(),"Agyael_Baekmanian")})try{Directory.CreateDirectory(dir);string f=Path.Combine(dir,"error.txt");File.AppendAllText(f,t);return f;}catch{}

@@ -85,7 +85,7 @@ int sw=Math.Min(146,stateSize.Width+12),sh=Math.Min(55-h,stateSize.Height+4);
 v.tag.SetBounds((148-w)/2,56-h,w,h);v.stateTag.SetBounds((148-sw)/2,55-h-sh,sw,sh);}
 bool hover=v.pic.Bounds.Contains(v.PointToClient(Cursor.Position));
 TakeFlight(p);
-bool showTag=(!fresh||quiet||!chatBubble)&&!pops.ContainsKey(p.id)&&!v.grabbed&&!airborne.ContainsKey(p.id)&&(tagsAlways||hover);
+bool showTag=!Carrying(p.id)&&(!fresh||quiet||!chatBubble)&&!pops.ContainsKey(p.id)&&!v.grabbed&&!airborne.ContainsKey(p.id)&&(tagsAlways||hover);
 v.tag.Visible=showTag;v.stateTag.Visible=showTag&&state.Length>0;
 if(v.Visible!=desk.Visible)v.Visible=desk.Visible;}
 
@@ -95,7 +95,7 @@ void WalkFriends(){
 long now=watch.ElapsedMilliseconds;if(now<nextFriendStep||friends.Count==0)return;nextFriendStep=now+66;
 var a=Screen.FromControl(desk).WorkingArea;
 foreach(var pair in friends){
-var v=pair.Value as FriendWindow;if(v==null||v.IsDisposed||v.grabbed||airborne.ContainsKey(pair.Key))continue;
+var v=pair.Value as FriendWindow;if(OnHead(pair.Key)||v==null||v.IsDisposed||v.grabbed||airborne.ContainsKey(pair.Key))continue;
 v.tickCount++;bool moving=false;
 if(v.rest>0)v.rest--;
 else{v.x+=v.dir*3;moving=true;
@@ -111,7 +111,7 @@ var dest=new Point((int)v.x,FriendY(a,v));if(v.Location!=dest)v.Location=dest;}}
 Point friendOffset;List<KeyValuePair<long,Point>> friendTrail=new List<KeyValuePair<long,Point>>();
 void GrabFriend(string id,MouseEventArgs e){
 if(e.Button!=MouseButtons.Left)return;Form f;if(!friends.TryGetValue(id,out f))return;var v=(FriendWindow)f;
-if(!v.allow){Say(v.tag.Text+" 님은 던지기를 허용하지 않았어요.");return;}
+if(!v.allow&&!(allowStack&&group!=null&&group.members.ContainsKey(id)&&group.members[id].stack)){Say(v.tag.Text+" 님은 던지기를 허용하지 않았어요.");return;}
 airborne.Remove(id);v.grabbed=true;v.tag.Visible=false;v.stateTag.Visible=false;v.pic.SizeMode=PictureBoxSizeMode.Zoom;v.pic.SetBounds(56,58,36,36);
 var c=Cursor.Position;friendOffset=new Point(c.X-v.Left,c.Y-v.Top);friendTrail.Clear();friendTrail.Add(new KeyValuePair<long,Point>(watch.ElapsedMilliseconds,c));}
 void PullFriend(string id,MouseEventArgs e){
@@ -120,6 +120,9 @@ var c=Cursor.Position;long now=watch.ElapsedMilliseconds;v.Location=new Point(c.
 friendTrail.Add(new KeyValuePair<long,Point>(now,c));friendTrail.RemoveAll(t=>now-t.Key>100&&friendTrail.Count>2);}
 void ReleaseFriend(string id,MouseEventArgs e){
 Form f;if(!friends.TryGetValue(id,out f))return;var v=(FriendWindow)f;if(!v.grabbed||e.Button!=MouseButtons.Left)return;v.grabbed=false;
+if(friendTrail.Count==1&&OnHead(id))return;
+if(StackDrop(id))return;
+if(!v.allow){v.x=v.Left;DropRider(id);return;}
 long now=watch.ElapsedMilliseconds;var c=Cursor.Position;var first=friendTrail.Count>0?friendTrail[0]:new KeyValuePair<long,Point>(now,c);
 double span=Math.Max(0.016,(now-first.Key)*0.001),vx=(c.X-first.Value.X)/span,vy=(c.Y-first.Value.Y)/span;
 if(now-friendTrail[friendTrail.Count-1].Key>110){vx=0;vy=0;}
@@ -135,7 +138,7 @@ if(!allowThrow||held||drag||!desk.Visible)return;
 Recover();var a=Screen.FromControl(desk).WorkingArea;
 var bounds=new Rectangle(a.Left,a.Top,Math.Max(0,a.Width-desk.Width),Math.Max(0,a.Height-desk.Height));
 double sx=(double)bounds.Width/d[0],sy=(double)bounds.Height/d[1];
-Pose(5);normalSize=pet.Width;
+Pose(5);normalSize=pixels;
 flight=new Flight{x=bounds.Left+d[2]*sx,y=bounds.Top+d[3]*sy,limits=bounds,vx=Flight.Clamp(d[4]*sx,-1950,1950),vy=Flight.Clamp(d[5]*sy,-1550,1800)};
 desk.Location=new Point((int)flight.x,(int)flight.y);previous=watch.ElapsedMilliseconds;pet.SizeMode=PictureBoxSizeMode.StretchImage;}
 }

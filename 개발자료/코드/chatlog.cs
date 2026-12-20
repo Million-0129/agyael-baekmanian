@@ -27,8 +27,15 @@ void AddNotice(string text){var line=new ChatLine{name="",msg=text,time=DateTime
 if(chatList!=null&&!chatList.IsDisposed){chatList.Items.Add(line);while(chatList.Items.Count>200)chatList.Items.RemoveAt(0);chatList.TopIndex=chatList.Items.Count-1;}}
 void ClearChat(){foreach(var line in chatLines)if(line.drawing!=null)line.drawing.Dispose();chatLines.Clear();if(chatList!=null&&!chatList.IsDisposed)chatList.Items.Clear();}
 void ChatHeader(){if(chatHead==null||chatHead.IsDisposed)return;string t=group==null?"참여 중인 그룹 없음":group.name+"  ·  "+group.members.Count+"명";if(chatHead.Text!=t)chatHead.Text=t;}
+void LatestChat(){
+var list=chatList;if(list==null||list.IsDisposed||!list.IsHandleCreated)return;
+list.BeginInvoke((Action)delegate{
+if(list.IsDisposed||list!=chatList||!list.IsHandleCreated||list.Items.Count==0)return;
+int top=list.Items.Count-1,space=list.ClientSize.Height-list.GetItemHeight(top);
+while(top>0&&(space-=list.GetItemHeight(top-1))>=0)top--;
+list.TopIndex=top;});}
 void ChatWindow(){
-if(chatWin!=null&&!chatWin.IsDisposed){if(chatWin.Visible&&Form.ActiveForm==chatWin){chatWin.Close();return;}if(chatWin.WindowState==FormWindowState.Minimized)chatWin.WindowState=FormWindowState.Normal;chatWin.Show();chatWin.Activate();chatInput.Focus();return;}
+if(chatWin!=null&&!chatWin.IsDisposed){if(chatWin.Visible&&Form.ActiveForm==chatWin){chatWin.Close();return;}if(chatWin.WindowState==FormWindowState.Minimized)chatWin.WindowState=FormWindowState.Normal;chatWin.Show();chatWin.Activate();chatInput.Focus();LatestChat();return;}
 var bubbleFont=new Font(Face,10);var small=new Font(Face,8.5f);
 chatWin=new Form{Text="아갤 뭐해 · 채팅 내역",Icon=Icon,ClientSize=new Size(380,540),StartPosition=FormStartPosition.Manual,Font=Font,BackColor=Color.White,FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=true,Opacity=0.92,KeyPreview=true};
 var area=Screen.FromControl(desk).WorkingArea;var at=new Point(area.Left+(area.Width-380)/2,area.Top+(area.Height-540)/2);
@@ -74,9 +81,9 @@ Action submit=delegate{if(group==null){MessageBox.Show(chatWin,"먼저 그룹에
 send.Click+=delegate{submit();};chatInput.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;submit();}};
 chatWin.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;chatWin.Close();}};
 chatWin.Controls.AddRange(new Control[]{head,chatList,chatInput,send});
-chatList.Items.AddRange(chatLines.Cast<object>().ToArray());if(chatList.Items.Count>0)chatList.TopIndex=chatList.Items.Count-1;
+chatList.Items.AddRange(chatLines.Cast<object>().ToArray());
 ChatHeader();
 chatWin.FormClosing+=delegate{try{File.WriteAllLines(Path.Combine(root,"chat.pos"),new[]{chatWin.Left.ToString(),chatWin.Top.ToString()});}catch{}};
 chatWin.FormClosed+=delegate{bubbleFont.Dispose();small.Dispose();bar.Dispose();chatWin.Dispose();chatWin=null;chatList=null;chatHead=null;chatInput=null;};
-chatWin.Show();chatWin.Activate();chatInput.Focus();}
+chatWin.Show();chatWin.Activate();chatInput.Focus();LatestChat();}
 }

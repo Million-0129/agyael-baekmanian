@@ -58,7 +58,7 @@ if(count==32){head=(head+1)%32;count--;}
 trail[(head+count)%32]=new TracePoint{time=t,pos=p};count++;
 while(count>1&&t-trail[head].time>100){head=(head+1)%32;count--;}
 changed=t;}
-void Recover(){if(flight==null)return;flight=null;Pose(-1);pet.SizeMode=PictureBoxSizeMode.Zoom;pet.SetBounds((220-normalSize)/2,60,normalSize,normalSize);}
+void Recover(){if(flight==null)return;flight=null;Pose(-1);pet.SizeMode=PictureBoxSizeMode.Zoom;pet.SetBounds((220-pixels)/2,60,pixels,pixels);desk.Height=60+pixels;}
 void Grab(object sender,MouseEventArgs e){
 Recover();floorUntil=pauseUntil=0;if(e.Button!=MouseButtons.Left)return;
 held=true;drag=false;talk.Visible=false;motion.Interval=15;
@@ -78,8 +78,9 @@ var bounds=new Rectangle(a.Left,a.Top,Math.Max(0,a.Width-desk.Width),Math.Max(0,
 var first=trail[head];var span=Math.Max(0.016,(now-first.time)*0.001);
 double vx=(p.X-first.pos.X)/span,vy=(p.Y-first.pos.Y)/span;
 desk.Location=new Point((int)Flight.Clamp(p.X-start.X,bounds.Left,bounds.Right),(int)Flight.Clamp(p.Y-start.Y,bounds.Top,bounds.Bottom));
-if(!Flight.Throw(vx,vy,(now-changed)*0.001)){Pose(-1);pauseUntil=now+1600;rest=0;return;}
-Pose(5);normalSize=pet.Width;
+if(group!=null&&StackDrop(group.id)){Pose(-1);return;}
+if(!Flight.Throw(vx,vy,(now-changed)*0.001)){Pose(-1);pauseUntil=now+1600;rest=0;SaveSettings();return;}
+Pose(5);normalSize=pixels;
 flight=new Flight{x=desk.Left,y=desk.Top,limits=bounds,vx=Flight.Clamp(vx,-1950,1950),vy=Flight.Clamp(vy,-1550,1800)};
 if(Math.Abs(vy)<220)flight.vy=-350;
 if(group!=null){group.tossTarget="";group.toss=string.Join(",",Guid.NewGuid().ToString("N"),bounds.Width,bounds.Height,desk.Left-bounds.Left,desk.Top-bounds.Top,(int)flight.vx,(int)flight.vy);group.tossExpiry=DateTime.Now.AddSeconds(1.6);if(!group.Online)BeginInvoke(new Action(Network));}
@@ -95,4 +96,4 @@ int w=normalSize,h=normalSize;
 if(photo.Width>photo.Height)h=Math.Max(1,h*photo.Height/photo.Width);else w=Math.Max(1,w*photo.Width/photo.Height);
 int tw=(int)Math.Min(216,Math.Round(w*(1+0.48*k))),th=Math.Max(1,(int)Math.Round(h*(1-k)));
 var box=new Rectangle((220-tw)/2,60+(normalSize+h)/2-th,tw,th);if(pet.Bounds!=box)pet.Bounds=box;
-if(f.done&&f.squash<=0){Recover();rest=20;floorUntil=now+3500;floor=new Rectangle(f.limits.Left,f.limits.Bottom,f.limits.Width,0);}}}
+if(f.done&&f.squash<=0){Recover();SaveSettings();rest=20;floorUntil=now+3500;floor=new Rectangle(f.limits.Left,f.limits.Bottom,f.limits.Width,0);}}}

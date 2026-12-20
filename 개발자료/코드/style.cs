@@ -11,9 +11,9 @@ int shape=1;
 Color[] palette={Color.White,Color.FromArgb(185,188,196),Color.FromArgb(24,25,29),Color.FromArgb(236,238,241),Color.FromArgb(76,81,90)};
 string tone="";
 string StyleFile{get{return Path.Combine(root,"chat-style.txt");}}
-void SaveStyle(){File.WriteAllLines(StyleFile,new[]{shape.ToString(),tone}.Concat(palette.Select(c=>c.ToArgb().ToString())));}
+void SaveStyle(){StoreOptions(StyleFile,new[]{shape.ToString(),tone}.Concat(palette.Select(c=>c.ToArgb().ToString())).ToArray(),ValidStyle);}
 void ReadStyle(){
-try{var a=File.ReadAllLines(StyleFile);var colors=a.Skip(2).Select(s=>Color.FromArgb(int.Parse(s)|unchecked((int)0xff000000))).ToArray();
+try{var a=ReadOptions(StyleFile,ValidStyle);var colors=a.Skip(2).Select(s=>Color.FromArgb(int.Parse(s)|unchecked((int)0xff000000))).ToArray();
 int n=int.Parse(a[0]);if(n<0||n>3||colors.Length!=5)return;
 shape=n;palette=colors;if(Path.GetFileName(a[1])==a[1]&&ValidTone(a[1]))tone=a[1];}catch{}}
 static GraphicsPath Outline(int w,int h,int kind){

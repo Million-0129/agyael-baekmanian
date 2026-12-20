@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 // 1.01 · 런처(메인 창) 하단 배치
 partial class Oshi{
-const string Version="1.10";
+const string Version="1.13";
 static readonly Rectangle Card=new Rectangle(20,390,640,258);
 WalkPreview preview;Timer previewTimer=new Timer{Interval=140};
 int previewX,previewDir=-1,previewStep;
@@ -38,7 +38,7 @@ B("오늘 그릴 장면 뽑기",32,514,308,()=>Say(PickOne("비 오는 날 우�
 B("메뉴 뽑기",32,560,150,()=>Say(PickOne("돈까스|연어덮밥|마라탕|샌드위치|김치찌개|라멘|쌀국수|떡볶이")+" 먹으러 갈까?"),Color.White);
 B("채팅 내역 열기",190,560,150,ChatWindow,Color.White);
 // 가운데 열: 이동
-foreach(var t in new[]{Tuple.Create("방만들기/참여하기",468,(Action)(()=>Settings(0))),Tuple.Create("혼자 놀기",514,(Action)(()=>{desk.Show();Hide();})),Tuple.Create("종료",560,(Action)Quit)}){
+foreach(var t in new[]{Tuple.Create("방만들기/참여하기",468,(Action)(()=>Settings(0))),Tuple.Create("혼자 놀기",514,(Action)(()=>{if(!desk.Visible)ToggleDesk();Hide();})),Tuple.Create("종료",560,(Action)Quit)}){
 var b=B(t.Item1,356,t.Item2,140,t.Item3,Color.White);b.FlatAppearance.BorderSize=2;b.FlatAppearance.BorderColor=Color.FromArgb(170,175,184);}
 // 오른쪽: 걷는 모습 미리보기
 homeShare=Place(this,new CheckBox{Text="활동 공유",Checked=share,BackColor=Color.White},518,468,130,36);
@@ -110,12 +110,13 @@ Place(page,new Label{Text="캐릭터 크기"},22,110,200,30);
 var sizes=new[]{24,32,36,48,64,96,128,160};
 var size=Place(page,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},250,106,180,32);
 foreach(int n in sizes)size.Items.Add(n+" px"+(n==36?"  · 기본":""));
-size.SelectedIndexChanged+=delegate{if(syncing||size.SelectedIndex<0)return;FitPet(sizes[size.SelectedIndex]);SaveSettings();};
+size.SelectedIndexChanged+=delegate{if(syncing||size.SelectedIndex<0)return;FitPet(sizes[size.SelectedIndex]);SaveSettings(7);};
 Range(page,"캐릭터 불투명도",156,20,100,opacity,"%",v=>{opacity=v;ApplyLook();});
 var shown=Check(page,"캐릭터 표시",212,desk.Visible,b=>{if(!syncing&&b!=desk.Visible)ToggleDesk();});
 var stroll=Check(page,"자동 산책",246,walking.Checked,b=>{if(!syncing)walking.Checked=b;if(syncChar!=null)syncChar();});
 var path=Check(page,"산책 경로 사용  ·  끄면 그 자리에 멈춰요",280,anchor.Checked,b=>{if(!syncing)anchor.Checked=b;if(syncChar!=null)syncChar();});
 var throwOpt=Check(page,"남에게 던져지기 허용  ·  그룹 친구가 내 캐릭터를 잡아 던질 수 있어요",470,allowThrow,b=>{if(syncing)return;allowThrow=b;SaveSettings(11);if(group!=null)Network();});
+Check(page,"그룹 캐릭터 쌓기 허용  ·  서로 켜면 머리 위에 올릴 수 있어요",507,allowStack,b=>{allowStack=b;SaveSettings(22);if(group!=null){if(!b)BreakTower(group.id);Network();}});
 foreach(var c in new[]{shown,stroll,path})c.Width=370;
 Btn(page,"산책 다시 시작",404,246,198,()=>{ResumeWalk();if(syncChar!=null)syncChar();});
 Place(page,new Label{Text="활동 표시"},22,334,200,30);

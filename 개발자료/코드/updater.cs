@@ -64,7 +64,7 @@ try{if(File.Exists(NoticeFile))announced=File.ReadAllText(NoticeFile).Trim();}ca
 updateTimer=new System.Windows.Forms.Timer{Interval=15000};
 updateTimer.Tick+=delegate{updateTimer.Interval=30*60*1000;if(autoUpdate)CheckUpdate(false);};
 updateTimer.Start();FormClosing+=delegate{updateTimer.Dispose();};
-if(justUpdated)MessageBox.Show(this,"아갤 뭐해 "+Version+" 업데이트 완료\n\n• 채팅창에서 그림을 그려 그룹에 보낼 수 있어요.\n• 채팅 내역의 그림을 두 번 클릭하면 확대돼요.\n• 업데이트 전에 채팅 내역 삭제를 안내해요.","이번 버전에서 달라진 점");}
+if(justUpdated)MessageBox.Show(this,"아갤 뭐해 "+Version+" 업데이트 완료\n\n• 그룹 캐릭터 쌓기와 클릭으로 닫는 입장 배너\n• 크기와 산책 경로, 표시 상태와 위치 기억\n• 설정 백업과 복구 추가\n• 칭찬스티커 상점과 입장 연출 7종 포함","이번 버전에서 달라진 점");}
 
 static string Fetch(string url,int limit,out byte[] bytes){
 ServicePointManager.SecurityProtocol|=(SecurityProtocolType)3072;
@@ -145,7 +145,7 @@ if(error!=null){if(versionLabel!=null)versionLabel.Text="업데이트 "+r.versio
 if(error.StartsWith("이 폴더")){MessageBox.Show(error,"아갤 뭐해 업데이트");try{Process.Start(r.page);}catch{}}
 else MessageBox.Show("업데이트하지 못했어요.\n"+error,"아갤 뭐해 업데이트");return;}
 var args=Environment.GetCommandLineArgs().Skip(1).Where(a=>a!="--updated").Select(a=>"\""+a.Replace("\"","")+"\"").ToList();args.Add("--updated");
-try{Process.Start(new ProcessStartInfo(path,string.Join(" ",args)){WorkingDirectory=Application.StartupPath,UseShellExecute=false});}catch(Exception e){MessageBox.Show("새 버전을 실행하지 못했어요. 직접 다시 실행해 주세요.\n"+e.Message);}
+SaveSettings();try{Process.Start(new ProcessStartInfo(path,string.Join(" ",args)){WorkingDirectory=Application.StartupPath,UseShellExecute=false});}catch(Exception e){MessageBox.Show("새 버전을 실행하지 못했어요. 직접 다시 실행해 주세요.\n"+e.Message);}
 Quit();});}catch{}
 }){IsBackground=true}.Start();}
 }
