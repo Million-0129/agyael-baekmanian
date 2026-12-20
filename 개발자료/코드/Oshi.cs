@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("아갤 뭐해")]
 [assembly:System.Reflection.AssemblyProduct("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyVersion("1.0.13.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.14.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -179,7 +179,7 @@ Oshi(){
 Text="아갤 뭐해";try{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch{}ClientSize=new Size(680,659);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
 Font=new Font(Face,10);BackColor=Color.White;ForeColor=Color.FromArgb(35,37,42);
 Controls.Add(new Label{Text="♥  아갤 뭐해",Font=new Font(Font,FontStyle.Bold),Bounds=new Rectangle(20,21,124,29)});
-score=B("",144,12,124,OpenShop,Color.White);score.Image=StickerIcon();score.TextImageRelation=TextImageRelation.ImageBeforeText;score.FlatAppearance.BorderColor=Color.FromArgb(205,212,202);
+score=B("",144,12,124,OpenShop,Color.White);score.Height=36;score.Image=StickerIcon();score.ImageAlign=ContentAlignment.MiddleCenter;score.TextAlign=ContentAlignment.MiddleCenter;score.TextImageRelation=TextImageRelation.ImageBeforeText;score.Padding=Padding.Empty;score.FlatAppearance.BorderColor=Color.FromArgb(205,212,202);
 score.AccessibleName="칭찬스티커 상점";FormClosed+=delegate{score.Image.Dispose();};
 theme=B("",276,12,176,Decor,mint);
 login=B("Google 로그인",460,12,200,Login,Color.White);

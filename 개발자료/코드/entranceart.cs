@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 // 좌표는 960 × 300. 입장 중에만 그린다.
-sealed class EntranceArt{
+sealed partial class EntranceArt{
 Graphics g;float t,k;Color ink,accent;string face;
 static readonly int[] shades={0,0x10132e,0x170d40,0xbde7ff,0x100b20,0x0a1931,0x212329,0x290723};
 static readonly int[] colors={0,0xe8c675,0xf2c97d,0x1289f8,0xffbf67,0x00bbff,0xff7800,0xff3c89};
@@ -87,6 +87,7 @@ if(art!=null)g.DrawImage(art,hero-167,-30,334,360);Hero(pic,y0,209*k);
 Poly(C(0x160f1d),387,102,455,15,939,15,878,102);Line(accent,4,387,102,878,102);Text("도전자 난입",656,59,47,420,accent,false);
 Text(name,640,168,78,473,white,false);Text(line,640,243,28,470,accent,false);}
 public static void Paint(Graphics g,Size size,int effect,float t,string name,string line,Image portrait,string face,Image art){
+if(effect>=11){new EntranceArt{g=g,t=t,face=face}.Arena(size,effect-11,name,portrait,art);return;}
 var state=g.Save();float scale=Math.Min(size.Height/300f,size.Width/1050f);
 g.TranslateTransform(size.Width/2f-480*scale,size.Height/2f-150*scale);g.ScaleTransform(scale,scale);g.SmoothingMode=SmoothingMode.AntiAlias;
 int id=effect==8?7:effect==9?1:effect==10?7:effect;

@@ -50,7 +50,7 @@ if(t.Length>1){var x=t[1].Split('.');p.allow=x[0]=="1";
 if(x.Length>1)p.sprite=new string(x[1].Where(char.IsLetterOrDigit).Take(16).ToArray());
 if(x.Length>2)p.target=new string(x[2].Where(char.IsLetterOrDigit).Take(32).ToArray());
 if(x.Length>3&&x[3].Length<=120)p.greet=Clean(Decode(x[3]),20);
-int fx;if(x.Length>4&&int.TryParse(x[4],out fx)&&fx>=1&&fx<=10)p.effect=fx;
+int fx;if(x.Length>4&&int.TryParse(x[4],out fx)&&fx>=1&&fx<=14)p.effect=fx;
 p.stack=x.Length>5&&x[5]=="1";if(host&&x.Length>6&&x[6].Length<=98)p.request=x[6];}}}
 // 그림 메시지: "I\n주인id\nblob" (blob 최대 18000자, 해시가 맞아야 받는다)
 const int SpriteMax=18000;

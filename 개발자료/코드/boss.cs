@@ -99,7 +99,7 @@ big=greet!=""?"“"+greet+"”":who,line=greet!=""?who+" 님이 들어왔다":"�
 bigFont=new Font(serif,h*0.27f,FontStyle.Regular,GraphicsUnit.Pixel),lineFont=new Font(serif,Math.Max(13,h*0.095f),FontStyle.Regular,GraphicsUnit.Pixel)};
 boss.demo=item[4]=="1";boss.effect=fx;boss.peer=item[3];
 boss.MouseDown+=delegate{StopBanners();};if(fx>0){boss.art=BannerAssets.Load(fx);
-boss.big=who;boss.line=greet==""?"들어왔어요!":greet;if(fx!=7&&fx!=8)Portrait();}
+boss.big=who;if(fx>=11)EntranceArt.StampArena(boss.art,fx-11,who);boss.line=greet==""?"들어왔어요!":greet;if(fx!=7&&fx!=8)Portrait();}
 bannerButtons=Control.MouseButtons;boss.Show();BossSound(fx);
 bossStart=watch.Elapsed.TotalSeconds;
 if(bossTimer==null){bossTimer=new Timer{Interval=16};bossTimer.Tick+=delegate{BossStep();};FormClosing+=delegate{bossTimer.Dispose();if(boss!=null)boss.Dispose();};}
@@ -127,7 +127,7 @@ const int rate=22050;int n=(int)(rate*1.9);
 using(var m=new MemoryStream())using(var b=new BinaryWriter(m)){
 b.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));b.Write(36+n*2);b.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));b.Write(16);b.Write((short)1);b.Write((short)1);b.Write(rate);b.Write(rate*2);b.Write((short)2);b.Write((short)16);b.Write(System.Text.Encoding.ASCII.GetBytes("data"));b.Write(n*2);
 var noise=new Random(7);double peak=Math.Min(30000,volume*260),lp=0;
-double key=new double[]{0,440,330,523.25,110,146.83,220,196,196,294,147}[effect];
+double key=new double[]{0,440,330,523.25,110,146.83,220,196,196,294,147,740,831,932,1047}[effect];
 for(int i=0;i<n;i++){double t=(double)i/rate;
 double attack=Math.Min(1,t/0.012),body=Math.Exp(-t*2.1);
 double f=46+18*Math.Exp(-t*6);                       // 처음에 살짝 높았다가 가라앉는 저음
@@ -136,6 +136,7 @@ lp+=((noise.NextDouble()*2-1)-lp)*0.08;              // 부드럽게 거른 잡�
 double hit=lp*3*Math.Exp(-t*28);
 if(effect>0){tone*=effect<=3 ? .12:.8;hit*=.65;
 for(int j=0;j<4;j++){double u=t-j*.085;if(u>=0)hit+=.16*Math.Min(1,u*80)*Math.Exp(-u*4)*Math.Sin(2*Math.PI*key*u*(j==0?1:j==1?1.5:j==2?2:2.5));}}
+if(effect>=11){double u=t-1.16;if(u>0)hit+=.55*Math.Exp(-u*4)*Math.Min(1,u*300)*(Math.Sin(6.283*key*u)+.5*Math.Sin(12.91*key*u));}
 b.Write((short)Math.Max(-32000,Math.Min(32000,peak*attack*(body*tone*0.62+hit))));}
 boss.audio=new MemoryStream(m.ToArray());boss.sound=new System.Media.SoundPlayer(boss.audio);
 try{boss.sound.Play();}catch(Exception ex){Report(ex);}}}
