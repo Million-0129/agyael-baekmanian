@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("아갤 뭐해")]
 [assembly:System.Reflection.AssemblyProduct("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyVersion("1.0.14.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.15.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -34,7 +34,9 @@ string Category(string p){
 switch(p.ToLowerInvariant()){
 case "clipstudiopaint":case "photoshop":case "sai":case "sai2":case "krita":case "medibangpaintpro":case "mspaint":return "그림 그리는 중";
 case "chrome":case "firefox":case "msedge":case "brave":case "whale":return "웹 서핑 중";
-case "discord":case "kakaotalk":case "slack":return "채팅 중";
+case "discord":return "디스코드 사용 중";
+case "kakaotalk":return "카카오톡 사용 중";
+case "slack":return "슬랙 사용 중";
 case "ffxiv_dx11":case "robloxplayerbeta":case "genshinimpact":return "게임 중";
 case "spotify":case "melon":return "음악 듣는 중";
 case "winword":case "notepad":case "excel":case "hwp":case "powerpnt":return "문서 작업 중";

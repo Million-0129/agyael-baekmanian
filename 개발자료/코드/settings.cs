@@ -122,9 +122,10 @@ var win=new Pop{Passive=true,testing=preview,AutoScaleMode=AutoScaleMode.None,ac
 win.face=new Font(Face,11f*scale/100f,FontStyle.Bold);
 win.badge=new Font(Face,Math.Max(8f,8.5f*scale/100f));
 string who=string.IsNullOrWhiteSpace(p.name)?"익명":p.name.Trim();
-string text=drawing==null?p.msg:"";
+int sticker=preview||drawing!=null?-1:StickerIndex(p);string text=drawing==null&&sticker<0?p.msg:"";
 var flags=TextFormatFlags.NoPrefix|TextFormatFlags.WordBreak|TextFormatFlags.TextBoxControl;
 var dim=TextRenderer.MeasureText(text,win.face,new Size(260,1000),flags);
+if(sticker>=0){dim=new Size(136,136);if(sticker==3)win.end=Math.Max(win.end,watch.ElapsedMilliseconds+5000);}
 if(drawing!=null)dim=new Size(128,96);
 var titleSize=TextRenderer.MeasureText(who,win.badge);
 int top=Math.Max(19,titleSize.Height+5);
@@ -137,7 +138,8 @@ badge.SetBounds((width-tagWidth)/2,7,tagWidth,top);
 var l=new Label{Text=text,UseMnemonic=false,TextAlign=ContentAlignment.MiddleCenter,Font=win.face,BackColor=palette[0],ForeColor=palette[2]};
 l.SetBounds(8,top+10,width-16,height-top-15-(kind==3?9:0));
 if(drawing!=null){var copy=(Bitmap)drawing.Clone();l.Image=copy;l.Disposed+=delegate{copy.Dispose();};}
-win.Controls.Add(l);win.Controls.Add(badge);
+if(sticker<0)win.Controls.Add(l);else{l.Dispose();StickerPicture(win,sticker,(width-136)/2,top+10,136);}
+win.Controls.Add(badge);
 using(var outline=Outline(width+1,height+1,kind))win.Region=new Region(outline);
 win.Paint+=(sender,paint)=>{using(var pen=new Pen(border))using(var path=Outline(width,height,kind))paint.Graphics.DrawPath(pen,path);};
 pops[p.id]=win;UpdatePops();
@@ -200,7 +202,7 @@ if(pops.Count>0)UpdatePops();
 foreach(var k in friends.Keys.Where(k=>!group.members.ContainsKey(k)).ToArray()){friends[k].Dispose();friends.Remove(k);airborne.Remove(k);}
 foreach(var p in group.members.Values.ToArray()){
 bool fresh=p.seq!=""&&(!seenMsg.ContainsKey(p.id)||seenMsg[p.id]!=p.seq);
-if(fresh){seenMsg[p.id]=p.seq;AddChat(p.id,p.name,p.msg,p.id==group.id);FlyComment(p.msg,p.id==group.id);}
+if(fresh){seenMsg[p.id]=p.seq;int code=StickerIndex(p);AddChat(p.id,p.name,p.msg,p.id==group.id,null,code);if(code<0)FlyComment(p.msg,p.id==group.id);}
 if(p.id==group.id){if(fresh)ChatNotice(p,pet);continue;}
 ShowFriend(p,fresh);if(fresh)ChatNotice(p,friends[p.id].Controls[1]);}
 while(group.drawings.Count>0){var d=group.drawings.Dequeue();DisplayDrawing(d.owner,d.pixels);}

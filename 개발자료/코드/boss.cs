@@ -50,7 +50,7 @@ Form f;if(friends.TryGetValue(p.id,out f))ChatNotice(new Party.Peer{id=p.id,name
 
 // ── 보스 등장 띠 ───────────────────────────────────
 sealed class BossBanner:Form{
-public bool demo;public int effect;public Image portrait,source,art;public System.Media.SoundPlayer sound;public MemoryStream audio;public string peer;
+public bool demo;public int effect;public Image portrait,source,art;public EntranceArt stage;public System.Media.SoundPlayer sound;public MemoryStream audio;public string peer;
 public string big="",line="";public double elapsed;public Font bigFont,lineFont;
 public BossBanner(){SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.UserPaint,true);}
 protected override bool ShowWithoutActivation{get{return true;}}
@@ -58,6 +58,7 @@ protected override bool ShowWithoutActivation{get{return true;}}
 protected override CreateParams CreateParams{get{var p=base.CreateParams;p.ExStyle|=0x80|0x08000008;return p;}}
 protected override void OnPaint(PaintEventArgs e){
 var g=e.Graphics;g.Clear(Color.Black);g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+if(stage!=null){stage.Play(g,(float)elapsed,portrait,art);return;}
 if(effect>0){EntranceArt.Paint(g,ClientSize,effect,(float)elapsed,big,line,portrait,Face,art);return;}
 // 띠 위아래 가장자리를 살짝 밝은 금색 실선으로
 using(var edge=new Pen(Color.FromArgb(70,186,117,23)))
@@ -72,7 +73,7 @@ float w=Math.Min(Width*0.5f,Math.Max(220,g.MeasureString(big,bigFont).Width*0.9f
 float y=Height*0.72f;
 using(var pen=new Pen(Color.FromArgb(186,117,23),1))g.DrawLine(pen,Width/2f-w/2,y,Width/2f+w/2,y);
 using(var amber=new SolidBrush(Color.FromArgb(250,199,117)))g.DrawString(line,lineFont,amber,Width/2f,y+Height*0.13f,sf);}}
-protected override void Dispose(bool d){if(d){if(sound!=null){sound.Stop();sound.Dispose();sound=null;}if(audio!=null)audio.Dispose();if(art!=null)art.Dispose();if(portrait!=null)portrait.Dispose();if(bigFont!=null)bigFont.Dispose();if(lineFont!=null)lineFont.Dispose();}base.Dispose(d);}
+protected override void Dispose(bool d){if(d){if(sound!=null){sound.Stop();sound.Dispose();sound=null;}if(audio!=null)audio.Dispose();if(stage!=null)stage.Release();if(art!=null)art.Dispose();if(portrait!=null)portrait.Dispose();if(bigFont!=null)bigFont.Dispose();if(lineFont!=null)lineFont.Dispose();}base.Dispose(d);}
 }
 readonly Queue<string[]> bossQueue=new Queue<string[]>();
 BossBanner boss;Timer bossTimer;double bossStart;
@@ -92,14 +93,14 @@ void NextBoss(){
 if(bossQueue.Count==0)return;
 var item=bossQueue.Dequeue();string greet=item[0],who=item[1];
 var a=Screen.FromControl(desk).Bounds;int h=Math.Max(130,Math.Min(190,a.Height/7));
-int fx=int.Parse(item[2]);string serif=fx==0?SerifFace():Face;
+int fx=int.Parse(item[2]);if(fx==10)fx=7;if(fx==1||fx==5)fx=0;string serif=fx==0?SerifFace():Face;
 boss=new BossBanner{FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,StartPosition=FormStartPosition.Manual,BackColor=Color.Black,Opacity=0,
 Bounds=new Rectangle(a.Left,a.Top+(int)(a.Height*0.40)-h/2,a.Width,h),
 big=greet!=""?"“"+greet+"”":who,line=greet!=""?who+" 님이 들어왔다":"님이 들어왔다",
 bigFont=new Font(serif,h*0.27f,FontStyle.Regular,GraphicsUnit.Pixel),lineFont=new Font(serif,Math.Max(13,h*0.095f),FontStyle.Regular,GraphicsUnit.Pixel)};
 boss.demo=item[4]=="1";boss.effect=fx;boss.peer=item[3];
 boss.MouseDown+=delegate{StopBanners();};if(fx>0){boss.art=BannerAssets.Load(fx);
-boss.big=who;if(fx>=11)EntranceArt.StampArena(boss.art,fx-11,who);boss.line=greet==""?"들어왔어요!":greet;if(fx!=7&&fx!=8)Portrait();}
+boss.big=who;if(fx>=11)EntranceArt.StampArena(boss.art,fx-11,who);boss.line=greet==""?"들어왔어요!":greet;if(fx<=9)boss.stage=EntranceArt.Stage(boss.ClientSize,fx,who,boss.line);if(fx!=7&&fx!=8)Portrait();}
 bannerButtons=Control.MouseButtons;boss.Show();BossSound(fx);
 bossStart=watch.Elapsed.TotalSeconds;
 if(bossTimer==null){bossTimer=new Timer{Interval=16};bossTimer.Tick+=delegate{BossStep();};FormClosing+=delegate{bossTimer.Dispose();if(boss!=null)boss.Dispose();};}
