@@ -125,7 +125,7 @@ string who=string.IsNullOrWhiteSpace(p.name)?"익명":p.name.Trim();
 int sticker=preview||drawing!=null?-1:StickerIndex(p);string text=drawing==null&&sticker<0?p.msg:"";
 var flags=TextFormatFlags.NoPrefix|TextFormatFlags.WordBreak|TextFormatFlags.TextBoxControl;
 var dim=TextRenderer.MeasureText(text,win.face,new Size(260,1000),flags);
-if(sticker>=0){dim=new Size(136,136);if(sticker==3)win.end=Math.Max(win.end,watch.ElapsedMilliseconds+5000);}
+if(sticker>=0){dim=new Size(136,136);if(MovingSticker(sticker))win.end=Math.Max(win.end,watch.ElapsedMilliseconds+5000);}
 if(drawing!=null)dim=new Size(128,96);
 var titleSize=TextRenderer.MeasureText(who,win.badge);
 int top=Math.Max(19,titleSize.Height+5);

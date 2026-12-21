@@ -22,11 +22,11 @@ public string[] Lines(){return new[]{balance.ToString(),owned.ToString(),selecte
 public static Wallet Read(string[] a){
 if(a.Length!=7&&a.Length!=9&&a.Length!=10&&a.Length!=11)throw new InvalidDataException();
 var w=new Wallet{balance=int.Parse(a[0]),owned=int.Parse(a[1]),selected=int.Parse(a[2]),day=int.Parse(a[3]),progress=int.Parse(a[4]),personal=a[5]=="1",sound=a[6]=="1",duty=a.Length>=9&&a[7]=="1",arena=a.Length>=10?int.Parse(a[9]):0,stickers=a.Length==11?int.Parse(a[10]):0};
-if(w.stickers<0||w.stickers>15||w.balance<0||w.owned<1||w.owned>511||w.arena<0||w.arena>3||!w.Has(0)||!w.Has(w.selected)||w.progress<0||w.progress>=3600000)throw new InvalidDataException();
+if(w.stickers<0||w.stickers>=(1<<StickerNames.Length)||w.balance<0||w.owned<1||w.owned>511||w.arena<0||w.arena>3||!w.Has(0)||!w.Has(w.selected)||w.progress<0||w.progress>=3600000)throw new InvalidDataException();
 foreach(int i in new[]{1,5})if(w.Has(i)){w.balance=checked(w.balance+Prices[i]);w.owned&=~(1<<i);if(w.selected==i)w.selected=0;}
 return w;}
-public bool Owns(int i){return i>=0&&i<4&&(stickers&(1<<i))!=0;}
-public bool Purchase(int i){if(i<0||i>=4||Owns(i)||balance<StickerCost(i))return false;balance-=StickerCost(i);stickers|=1<<i;return true;}}
+public bool Owns(int i){return i>=0&&i<StickerNames.Length&&(stickers&(1<<i))!=0;}
+public bool Purchase(int i){if(i<0||i>=StickerNames.Length||Owns(i)||balance<StickerCost(i))return false;balance-=StickerCost(i);stickers|=1<<i;return true;}}
 Wallet wallet=new Wallet();bool walletReady,walkedSinceTick;long rewardAt,walkLeft;int pendingTime,lastDay;
 int ActiveEffect{get{return wallet.selected==8?11+wallet.arena:wallet.selected==4&&wallet.duty?9:wallet.selected==7&&wallet.personal?8:wallet.selected;}}
 string WalletPath{get{return Path.Combine(dir,"stickers.txt");}}
@@ -79,7 +79,7 @@ for(int j=0;j<3;j++){int page=j;sections[j]=Place(f,new Panel{Visible=j==0,BackC
 tabs[j]=Place(f,new Button{Text=new[]{"입장 연출","일반 스티커","움직이는 스티커"}[j],FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand},24+200*j,10,192,37);
 tabs[j].Click+=delegate{StopBanners();ShopTab(tabs,sections,page);};}
 ShopTab(tabs,sections,0);var fx=sections[0];
-var items=new Button[4];for(int j=0;j<4;j++)StickerCard(sections[j==3?2:1],items,j);
+var items=new Button[StickerNames.Length];for(int j=0;j<items.Length;j++)StickerCard(sections[MovingSticker(j)?2:1],items,j);
 var cash=Place(f,new Label{TextAlign=ContentAlignment.MiddleCenter},0,47,100,32);
 var coin=Place(f,new PictureBox{Image=score.Image,SizeMode=PictureBoxSizeMode.CenterImage},0,47,28,32);
 var choices=new Button[9];int pick=Math.Max(2,wallet.selected);
@@ -94,7 +94,7 @@ var sound=Place(fx,new CheckBox{Text="입장 효과음",Checked=wallet.sound},43
 sound.CheckedChanged+=delegate{WalletEdit(w=>{w.sound=sound.Checked;return true;});};
 var previewButton=Place(fx,new Button{Text="미리보기",FlatStyle=FlatStyle.Flat,BackColor=Color.White},24,315,154,42);
 var buy=Place(fx,new Button{FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(218,244,227)},190,315,235,42);
-Place(f,new Label{Text="매일 출석 +30   ·   친구와 누적 1시간 +20   ·   산책 +10~50   ·   집중 완료 +10\n이 PC의 현재 프로필에 영구 소장돼요. 스티커 이미지는 1.15 이상에서 보여요.\n구매한 스티커는 채팅창의 스티커 버튼으로 보내세요.",UseMnemonic=false,TextAlign=ContentAlignment.MiddleCenter},24,445,592,97);
+Place(f,new Label{Text="매일 출석 +30   ·   친구와 누적 1시간 +20   ·   산책 +10~50   ·   집중 완료 +10\n이 PC의 현재 프로필에 영구 소장돼요. 새 스티커 5종은 1.17 이상에서 보여요.\n구매한 스티커는 채팅창의 스티커 버튼으로 보내세요.",UseMnemonic=false,TextAlign=ContentAlignment.MiddleCenter},24,445,592,97);
 var order=new[]{2,3,4,6,7,8};for(int i=0;i<order.Length;i++){int k=order[i];var b=choices[k]=Place(fx,new Button{FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand},24+i%2*302,12+i/2*72,290,62);
 b.Click+=delegate{pick=k;refreshShop();};}
 var reset=Place(fx,new Button{Text="기본 연출로 돌아가기",FlatStyle=FlatStyle.Flat,BackColor=Color.White},437,315,179,42);
