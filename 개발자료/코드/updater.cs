@@ -64,7 +64,14 @@ try{if(File.Exists(NoticeFile))announced=File.ReadAllText(NoticeFile).Trim();}ca
 updateTimer=new System.Windows.Forms.Timer{Interval=15000};
 updateTimer.Tick+=delegate{updateTimer.Interval=30*60*1000;if(autoUpdate)CheckUpdate(false);};
 updateTimer.Start();FormClosing+=delegate{updateTimer.Dispose();};
-if(justUpdated)MessageBox.Show(this,"아갤 뭐해 "+Version+" 업데이트 완료\n\n• 그룹 캐릭터 쌓기와 클릭으로 닫는 입장 배너\n• 크기와 산책 경로, 표시 상태와 위치 기억\n• 설정 백업과 복구 추가\n• 칭찬스티커 상점과 입장 연출 7종 포함","이번 버전에서 달라진 점");}
+if(!justUpdated)return;justUpdated=false;
+var file=Path.Combine(root,"update-completed.txt");
+try{Directory.CreateDirectory(root);if(File.Exists(file)&&File.ReadAllText(file).Trim()==Version)return;
+File.WriteAllText(file,Version);}catch(Exception ex){Report(ex);}
+MessageBox.Show(this,"아갤 뭐해 "+Version+" 업데이트 완료"+UpdateSummary(Version),"이번 버전에서 달라진 점");}
+static string UpdateSummary(string version){
+if(version=="1.18")return "\n\n• 일반 스티커 7종 추가 · 침묵, 어서와, 축하, 나가자, 갸웃, 기뻐, 힘내\n• 스티커를 꾹 눌러 옮기면 순서가 저장돼요\n• 스티커 선택창을 한 줄 5개로 정리하고 GIF 배지 추가\n• 채팅 내역 움짤 깜빡임 개선\n• ";
+return "";}
 
 static string Fetch(string url,int limit,out byte[] bytes){
 ServicePointManager.SecurityProtocol|=(SecurityProtocolType)3072;

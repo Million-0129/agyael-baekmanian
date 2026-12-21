@@ -72,7 +72,7 @@ var metaBox=l.mine?new Rectangle(e.Bounds.Left+pad,e.Bounds.Top+4,x+w-e.Bounds.L
 TextRenderer.DrawText(g,meta,small,metaBox,Color.Gray,(l.mine?TextFormatFlags.Right:TextFormatFlags.Left)|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
 g.SmoothingMode=SmoothingMode.AntiAlias;
 using(var path=Rounded(new Rectangle(x,y,w,h),14))using(var fill=new SolidBrush(l.mine?palette[3]:Color.White))using(var pen=new Pen(palette[1])){g.FillPath(fill,path);g.DrawPath(pen,path);}
-if(l.sticker>=0){var bounds=new Rectangle(x+8,y+8,96,96);if(MovingSticker(l.sticker)){int k=l.sticker;if(historyGif[k]==null)historyGif[k]=new HistoryGif(chatList,chatWin,k);historyGif[k].Draw(g,bounds);}else PaintSticker(g,l.sticker,bounds);return;}
+if(l.sticker>=0){var bounds=new Rectangle(x+8,y+8,96,96);if(MovingSticker(l.sticker)){int k=l.sticker;if(historyGif[k]==null)historyGif[k]=new HistoryGif(chatList,chatWin,k,this);historyGif[k].Draw(g,bounds);}else PaintSticker(g,l.sticker,bounds);return;}
 if(l.drawing!=null){DrawPixels(g,l.drawing,new Rectangle(x+8,y+8,128,96));return;}
 TextRenderer.DrawText(g,l.msg,bubbleFont,new Rectangle(x+10,y+6,w-20,h-10),l.mine?palette[4]:palette[2],flags);};
 chatList.MouseDoubleClick+=(s,e)=>{int i=chatList.IndexFromPoint(e.Location);if(i<0||i>=chatList.Items.Count)return;var l=(ChatLine)chatList.Items[i];if(l.sticker>=0)StickerView(chatWin,l.sticker);else if(l.drawing!=null)EnlargeDrawing(l.drawing);};
