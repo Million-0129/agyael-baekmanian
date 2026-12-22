@@ -70,6 +70,7 @@ try{Directory.CreateDirectory(root);if(File.Exists(file)&&File.ReadAllText(file)
 File.WriteAllText(file,Version);}catch(Exception ex){Report(ex);}
 MessageBox.Show(this,"아갤 뭐해 "+Version+" 업데이트 완료"+UpdateSummary(Version),"이번 버전에서 달라진 점");}
 static string UpdateSummary(string version){
+if(version=="1.19")return "\n\n• 캐릭터 바깥의 투명 여백을 자동으로 제외해요.\n• 쌓인 캐릭터의 말풍선을 머리 위에 순서대로 표시해요.\n• 캐릭터 우클릭으로 방향키 이동을 시작해요.\n• 그림 우클릭 저장과 더보기 메뉴의 대화 범위 캡처를 추가했어요.";
 if(version=="1.18")return "\n\n• 일반 스티커 7종 추가 · 침묵, 어서와, 축하, 나가자, 갸웃, 기뻐, 힘내\n• 스티커를 꾹 눌러 옮기면 순서가 저장돼요\n• 스티커 선택창을 한 줄 5개로 정리하고 GIF 배지 추가\n• 채팅 내역 움짤 깜빡임 개선\n• ";
 return "";}
 

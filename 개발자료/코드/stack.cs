@@ -45,7 +45,7 @@ readonly Dictionary<string,string> riding=new Dictionary<string,string>();
 bool OnHead(string key){return riding.Count>0&&riding.ContainsKey(key);}
 bool Carrying(string key){return riding.Count>0&&riding.ContainsValue(key);}
 Control Body(string key){if(group==null)return null;if(key==group.id)return pet;Form v;return friends.TryGetValue(key,out v)&&!v.IsDisposed?((FriendWindow)v).pic:null;}
-Rectangle BodyRect(Control b){return new Rectangle(b.Parent.Left+b.Left,b.Parent.Top+b.Top,b.Width,b.Height);}
+Rectangle BodyRect(Control b){var r=b is PictureBox?Painted((PictureBox)b):b.ClientRectangle;r.Offset(b.Parent.Left+b.Left,b.Parent.Top+b.Top);return r;}
 bool BusyPet(string key){return key==group.id?held||drag||flight!=null:airborne.ContainsKey(key)||(friends.ContainsKey(key)&&((FriendWindow)friends[key]).grabbed);}
 bool StackDrop(string key){
 if(group==null||!allowStack)return false;
@@ -88,18 +88,20 @@ if(group==null||riding.Count==0)return;
 foreach(var item in riding){
 if(Carrying(item.Key))continue;
 string root=item.Key;int height=0;Control b;
-for(int i=0;i<12&&OnHead(root);i++){b=Body(root);if(b==null)break;height+=b.Height;root=riding[root];}
+for(int i=0;i<12&&OnHead(root);i++){b=Body(root);if(b==null)break;height+=BodyRect(b).Height;root=riding[root];}
 b=Body(root);if(b==null||OnHead(root))continue;
 var area=Screen.FromControl(b.Parent).WorkingArea;
-if(BodyRect(b).Top<area.Top+height&&!BusyPet(root))b.Parent.Top=area.Top+height-b.Top;
+if(BodyRect(b).Top<area.Top+height&&!BusyPet(root))b.Parent.Top+=area.Top+height-BodyRect(b).Top;
 string at=root;
 for(int i=0;i<12;i++){
 string up=null;foreach(var kv in riding)if(kv.Value==at){up=kv.Key;break;}
 if(up==null||BusyPet(up))break;
 Control c=Body(up);if(c==null)break;
-var r=BodyRect(b);var loc=new Point(r.Left+(r.Width-c.Width)/2-c.Left,r.Top-c.Height-c.Top+1);
-if(c.Parent.Location!=loc)c.Parent.Location=loc;
-if(up!=group.id){var v=(FriendWindow)c.Parent;v.x=loc.X;if(v.pic.Image!=v.idle)v.pic.Image=v.idle;}
+if(up!=group.id){var v=(FriendWindow)c.Parent;if(v.pic.Image!=v.idle)v.pic.Image=v.idle;}
 else if(pet.Image!=photo)Pose(-1);
+var r=BodyRect(b);var rider=BodyRect(c);var loc=c.Parent.Location;
+loc.Offset(r.Left+(r.Width-rider.Width)/2-rider.Left,r.Top-rider.Bottom);
+if(c.Parent.Location!=loc)c.Parent.Location=loc;
+if(up!=group.id)((FriendWindow)c.Parent).x=loc.X;
 at=up;b=c;}}}
 }

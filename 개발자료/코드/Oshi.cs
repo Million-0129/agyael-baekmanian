@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("아갤 뭐해")]
 [assembly:System.Reflection.AssemblyProduct("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyVersion("1.0.18.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.19.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -69,7 +69,7 @@ void TrayStart(){
 if(Environment.OSVersion.Platform!=PlatformID.Win32NT)return;
 try{var m=new ContextMenuStrip{Font=Font};m.Items.Add("런처 열기",null,(s,e)=>OpenHome());m.Items.Add("방만들기/참여하기",null,(s,e)=>Settings(0));m.Items.Add("캐릭터 표시 전환",null,(s,e)=>ToggleDesk());m.Items.Add("종료",null,(s,e)=>Quit());
 tray=new NotifyIcon{Icon=Icon??SystemIcons.Application,Text="아갤 뭐해",ContextMenuStrip=m,Visible=true};tray.DoubleClick+=delegate{OpenHome();};tray.BalloonTipClicked+=delegate{if(newer!=null)ApplyUpdate();};}catch(Exception ex){Report(ex);}}
-void ResumeWalk(){Recover();held=drag=false;walk=follow=walking.Checked=anchor.Checked=true;pauseUntil=floorUntil=rest=0;Sense();motion.Start();if(!desk.Visible)ToggleDesk();}
+void ResumeWalk(){EndMove();Recover();held=drag=false;walk=follow=walking.Checked=anchor.Checked=true;pauseUntil=floorUntil=rest=0;Sense();motion.Start();if(!desk.Visible)ToggleDesk();}
 static string BrowserTitle(string title){
 if(string.IsNullOrWhiteSpace(title))return "";
 foreach(string word in new[]{"시크릿","비공개","InPrivate","Incognito","Private Browsing","개인 정보","로그인","비밀번호","인증 코드","password","https://","http://","@"})
@@ -120,7 +120,7 @@ Recover();pixels=n;desk.Top+=pet.Width-n;pet.SetBounds((220-n)/2,60,n,n);desk.He
 if(follow&&edge==2)desk.Top=ledge.Top;else if(!follow)RestorePoint(desk.Location);}
 void ShowInfo(){
 var pos=desk.PointToClient(Cursor.Position);
-bool over=pet.Bounds.Contains(pos)||(talk.Visible&&talk.Bounds.Contains(pos));
+bool over=OverPet(pet,pos)||(talk.Visible&&talk.Bounds.Contains(pos));
 if(over){bool entering=watch.ElapsedMilliseconds>=hoverEnd;hoverEnd=watch.ElapsedMilliseconds+320;if(entering){Sense();Status();}}
 bool visible=!(group!=null&&(Carrying(group.id)||pops.ContainsKey(group.id)))&&!drag&&!held&&flight==null&&((watch.ElapsedMilliseconds<hoverEnd)||(!quiet&&DateTime.Now<until));
 if(talk.Visible!=visible)talk.Visible=visible;if(talk.Image!=null&&DateTime.Now>=until)talk.Image=null;}
@@ -133,7 +133,7 @@ if(desk.Visible&&(fast||now>=nextStep)){
 MovePet();if(!fast)nextStep=now+30;}
 if(desk.Visible&&airborne.Count>0)FlyFriends();if(desk.Visible){WalkFriends();PlaceTower();}
 if(pops.Count!=0)UpdatePops();
-int interval=!desk.Visible?250:(held||drag||flight!=null||airborne.Count>0)?15:(!follow||!walk)?95:33;
+int interval=!desk.Visible?250:moveKeys!=0?30:(held||drag||flight!=null||airborne.Count>0)?15:(!follow||!walk)?95:33;
 if(motion.Interval!=interval)motion.Interval=interval;
 }
 void MovePet(){
@@ -141,7 +141,7 @@ if(!desk.Visible||pet.ContextMenuStrip.Visible)return;
 if(drag||held){
 if((Control.MouseButtons&MouseButtons.Left)!=0){TrackPointer(Cursor.Position);return;}
 drag=held=false;Pose(-1);}
-if(flight!=null){Fly();return;}ShowInfo();if(group!=null&&OnHead(group.id))return;if(updateNote!=null&&updateNote.Visible)return;if(watch.ElapsedMilliseconds<pauseUntil)return;
+if(flight!=null){Fly();return;}if(movePad!=null){ArrowMove();return;}ShowInfo();if(group!=null&&OnHead(group.id))return;if(updateNote!=null&&updateNote.Visible)return;if(watch.ElapsedMilliseconds<pauseUntil)return;
 if(ledge.Width<=0)DefaultPath();
 bool moving=false;
 if(follow){
@@ -168,7 +168,7 @@ motion.Interval=33;motion.Tick+=delegate{Frame();};Shown+=delegate{Sense();motio
 
 Random rng=new Random();
 Button talk,login,clock,theme,score;
-PictureBox pet=new PixelPet(),avatar=new PictureBox(),room=new PictureBox();
+PictureBox pet=new PixelPet(),avatar=new PetPreview(),room=new PictureBox();
 TextBox nick,lines;NumericUpDown min;
 Form desk=new PetWindow();Timer tick=new Timer();DateTime end;int stars,style;bool run,drag;Point start;
 Image cat,photo;
@@ -195,7 +195,8 @@ pic.SizeMode=PictureBoxSizeMode.Zoom;pic.BackColor=Color.Transparent;pic.Cursor=
 desk.Controls.Add(pet);pet.Bounds=new Rectangle(30,58,160,160);room.Controls.Add(avatar);avatar.Bounds=new Rectangle(200,32,240,236);
 avatar.Click+=delegate{RoomSay(PickOne(lines.Text));};
 pet.MouseDown+=Grab;pet.MouseMove+=Pull;pet.MouseUp+=ReleasePet;pet.MouseCaptureChanged+=delegate{if(!pet.Capture)held=false;};
-var menu=new ContextMenuStrip{Font=Font};SetupPet(menu);menu.Items.Add("런처 열기",null,(s,e)=>OpenHome());menu.Items.Add("채팅창 열기    Ctrl+Alt+I",null,(s,e)=>Quick());menu.Items.Add("채팅 내역    Ctrl+Alt+R",null,(s,e)=>ChatWindow());menu.Items.Add("캐릭터 설정",null,(s,e)=>Settings(7));menu.Items.Add(modesMenu);menu.Items.Add("산책 다시 시작",null,(s,e)=>ResumeWalk());menu.Items.Add("숨기기",null,(s,e)=>ToggleDesk());menu.Items.Add("종료",null,(s,e)=>Quit());pet.ContextMenuStrip=menu;
+var menu=new ContextMenuStrip{Font=Font};SetupPet(menu);menu.Items.Add("내 캐릭터 이동  ·  방향키",null,(s,e)=>OpenMove());menu.Items.Add("런처 열기",null,(s,e)=>OpenHome());menu.Items.Add("채팅창 열기    Ctrl+Alt+I",null,(s,e)=>Quick());menu.Items.Add("채팅 내역    Ctrl+Alt+R",null,(s,e)=>ChatWindow());menu.Items.Add("캐릭터 설정",null,(s,e)=>Settings(7));menu.Items.Add(modesMenu);menu.Items.Add("산책 다시 시작",null,(s,e)=>ResumeWalk());menu.Items.Add("숨기기",null,(s,e)=>ToggleDesk());menu.Items.Add("종료",null,(s,e)=>Quit());pet.ContextMenuStrip=menu;
+FormClosing+=delegate{EndMove();};
 desk.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;if(desk.Visible)ToggleDesk();}};
 BuildLauncher();
 room.Paint+=(s,e)=>{var g=e.Graphics;if(style>0){
@@ -219,7 +220,7 @@ static int ParseSpeed(string s){int n;return int.TryParse(s,out n)&&n>=1&&n<=12?
 static int Advance(int units,ref int remainder){remainder+=units;int n=remainder/2;remainder%=2;return n;}
 Image ReadPet(string key){if(key.EndsWith(".pack"))return DiskImage(Path.Combine(PackDir(key),"idle.png"));return Image.FromStream(new MemoryStream(File.ReadAllBytes(Path.Combine(Shelf,key))),true,true);}
 void Choose(string key,bool save=true){
-var im=key==""?cat:ReadPet(key);SetPic(im);ReadSet(key);selected=key;if(save)StorePet();}
+var im=key==""?cat:ReadPet(key);SetPic(im);ReadSet(key);FitFrames(im,motionSet[0],motionSet[1],motionSet[2],motionSet[3],motionSet[4],motionSet[5],motionSet[6]);spriteKey=null;selected=key;if(save)StorePet();}
 void RestorePet(){
 Directory.CreateDirectory(Shelf);speed=4;string key="";
 string[] a;try{a=ReadOptions(dir+"/pet.cfg",ValidPet);}catch(InvalidDataException ex){Report(ex);a=new string[0];}
@@ -252,8 +253,8 @@ foreach(var path in files){
 string k=path==""?"":Path.GetFileName(path);
 try{using(var src=k==""?new Bitmap(cat):ReadPet(k)){
 var b=new Bitmap(86,86);pool.Add(b);using(var g=Graphics.FromImage(b)){
-double z=80.0/Math.Max(src.Width,src.Height);int w=Math.Max(1,(int)(src.Width*z)),h=Math.Max(1,(int)(src.Height*z));
-g.InterpolationMode= z>1?System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor:System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;g.DrawImage(src,(86-w)/2,(86-h)/2,w,h);}
+var crop=Crop(src);double z=80.0/Math.Max(crop.Width,crop.Height);int w=Math.Max(1,(int)(crop.Width*z)),h=Math.Max(1,(int)(crop.Height*z));
+g.InterpolationMode= z>1?System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor:System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;g.DrawImage(src,new Rectangle((86-w)/2,(86-h)/2,w,h),crop,GraphicsUnit.Pixel);}
 thumbs.Images.Add(b);var item=new ListViewItem(k==""?"기본 고양이":Path.GetFileNameWithoutExtension(k),thumbs.Images.Count-1){Tag=k};list.Items.Add(item);if(k==selected)index=item.Index;}}catch{}}
 list.EndUpdate();if(list.Items.Count>0){list.Items[index].Selected=true;list.EnsureVisible(index);}loading=false;update();};
 list.SelectedIndexChanged+=delegate{if(loading||list.SelectedItems.Count==0)return;try{Choose((string)list.SelectedItems[0].Tag);update();}catch{MessageBox.Show("그림을 불러올 수 없어요.");}};

@@ -91,7 +91,7 @@ HandleDestroyed+=delegate{ReleaseKeys();};HandleCreated+=delegate{BindKeys();};B
 FormClosing+=delegate{ReleaseKeys();StopTone();LeaveGroup();if(quick!=null)quick.Dispose();if(options!=null)options.Dispose();};
 }
 void ApplyLook(){desk.Opacity=opacity/100.0;talk.Font=new Font(Face,9*scale/100f);int w=Math.Min(218,180*scale/100);talk.SetBounds((220-w)/2,2,w,54);foreach(var v in friends.Values)v.Opacity=desk.Opacity;}
-void ToggleDesk(){showDesk=!desk.Visible;motion.Interval=showDesk?33:250;desk.Visible=showDesk;foreach(var v in friends.Values)v.Visible=showDesk;SaveSettings(19);if(syncChar!=null)syncChar();}
+void ToggleDesk(){EndMove();showDesk=!desk.Visible;motion.Interval=showDesk?33:250;desk.Visible=showDesk;foreach(var v in friends.Values)v.Visible=showDesk;SaveSettings(19);if(syncChar!=null)syncChar();}
 protected override void WndProc(ref Message m){
 base.WndProc(ref m);if(m.Msg!=0x312)return;int i=m.WParam.ToInt32()-700;
 if(i==0)ToggleDesk();if(i==1){quiet=!quiet;if(quiet)StopTone();if(silent!=null)silent.Checked=quiet;until=DateTime.MinValue;Status();SaveSettings();}
@@ -147,28 +147,42 @@ pops[p.id]=win;UpdatePops();
 void UpdatePops(){
 if(pops.Count==0)return;
 if(!desk.Visible){ClearPops();return;}
-var busy=new List<Rectangle>();
 foreach(var pair in pops.ToArray()){
-var v=pair.Value;var actor=v.actor;
-if((!v.testing&&(quiet||!chatBubble))||actor.IsDisposed||v.IsDisposed||watch.ElapsedMilliseconds>=v.end){v.Dispose();pops.Remove(pair.Key);continue;}
-var parent=actor.Parent;
-if(parent==null||parent.IsDisposed)continue;
-var r=parent.RectangleToScreen(actor.Bounds);
-var a=Screen.FromRectangle(r).WorkingArea;
-int w=v.bubble.Width,h=v.bubble.Height;
-int x=Math.Max(a.Left,Math.Min(a.Right-w,r.Left+r.Width/2-w/2));
-if(group!=null&&riding.Count>0){
-string top=pair.Key;for(int j=0;j<12&&Carrying(top);j++)top=riding.First(k=>k.Value==top).Key;
-var head=Body(top);if(head!=null&&top!=pair.Key){var high=BodyRect(head);r.Y=high.Top-56;}}
-int y=r.Top-h-4;
-if(y<a.Top)y=Math.Min(a.Bottom-h,r.Bottom+4);
-var box=new Rectangle(x,y,w,h);
-while(busy.Any(z=>z.IntersectsWith(box))&&box.Top-h-3>=a.Top)box.Y-=h+3;
+var v=pair.Value;
+if((!v.testing&&(quiet||!chatBubble))||v.actor.IsDisposed||v.IsDisposed||watch.ElapsedMilliseconds>=v.end){v.Dispose();pops.Remove(pair.Key);}}
+if(pops.Count==0)return;
+var busy=new List<Rectangle>();var done=new HashSet<string>();var column=new List<Pop>();
+foreach(var pair in pops.ToArray()){
+if(done.Contains(pair.Key)||pair.Value.IsDisposed)continue;
+var actor=pair.Value.actor;if(actor.Parent==null||actor.Parent.IsDisposed)continue;
+string root=pair.Key;bool stack=group!=null&&(OnHead(root)||Carrying(root));
+if(stack)for(int j=0;j<12&&OnHead(root)&&!BusyPet(root);j++)root=riding[root];
+Control bottom=stack?Body(root):actor;if(bottom==null)continue;
+var low=BodyRect(bottom);var head=low;
+column.Clear();int height=0,width=0;string at=root;
+for(int j=0;j<13;j++){
+Pop v;if(pops.TryGetValue(at,out v)&&!v.IsDisposed&&done.Add(at)){
+column.Add(v);height+=v.bubble.Height+4;width=Math.Max(width,v.bubble.Width);}
+if(!stack)break;
+string up=null;foreach(var link in riding)if(link.Value==at){up=link.Key;break;}
+if(up==null||BusyPet(up))break;
+var body=Body(up);if(body==null)break;head=BodyRect(body);at=up;}
+if(column.Count==0)continue;
+height-=4;var a=Screen.FromRectangle(head).WorkingArea;
+int center=head.Left+head.Width/2;
+int x=Math.Max(a.Left,Math.Min(a.Right-width,center-width/2)),y=head.Top-6-height;
+if(y<a.Top){y=low.Bottom+6;if(y+height>a.Bottom){
+y=Math.Max(a.Top,a.Bottom-height);
+x=head.Right+6+width<=a.Right?head.Right+6:Math.Max(a.Left,head.Left-width-6);}}
+var box=new Rectangle(x,y,width,height);
+foreach(var prev in busy.OrderByDescending(z=>z.Top))if(prev.IntersectsWith(box)&&prev.Top-4-height>=a.Top)box.Y=prev.Top-4-height;
 if(busy.Any(z=>z.IntersectsWith(box))){
-for(int j=1;j<=busy.Count+1;j++){int dx=(w+5)*((j+1)/2)*(j%2==1?1:-1);var next=new Rectangle(x+dx,box.Y,w,h);if(a.Contains(next)&&!busy.Any(z=>z.IntersectsWith(next))){box=next;break;}}}
-busy.Add(box);
-if(!v.Visible){v.Location=box.Location;v.Show();v.TrimExtra();}
-if(v.Location!=box.Location)v.Location=box.Location;
+for(int j=1;j<=busy.Count*2+2;j++){int dx=(width+5)*((j+1)/2)*(j%2==1?1:-1);var next=new Rectangle(x+dx,box.Y,width,height);if(a.Contains(next)&&!busy.Any(z=>z.IntersectsWith(next))){box=next;break;}}}
+busy.Add(box);int edgeY=box.Bottom;
+foreach(var v in column){
+edgeY-=v.bubble.Height;var loc=new Point(box.Left+(width-v.bubble.Width)/2,Math.Max(a.Top,edgeY));
+if(v.Location!=loc)v.Location=loc;
+if(!v.Visible){v.Show();v.TrimExtra();}edgeY-=4;}
 }}
 
 void Sound(){

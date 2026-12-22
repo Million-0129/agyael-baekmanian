@@ -45,7 +45,8 @@ var pic=(PictureBox)v.Controls[1];
 if((f.done&&f.squash<=0)||now-g.start>6500){pic.SizeMode=PictureBoxSizeMode.Zoom;pic.SetBounds(56,58,36,36);var fw=v as FriendWindow;if(fw!=null){fw.x=v.Left;fw.rest=20;}airborne.Remove(id);continue;}
 var a=area;
 v.Location=new Point(a.Left+(int)((a.Width-v.Width)*f.x/f.limits.Width),a.Top+(int)((a.Height-v.Height)*f.y/f.limits.Height));
-double k=Math.Max(f.squash,f.done?0:Flight.Clamp(f.vy/1800,0,.36));int w=(int)(36*(1+.48*k)),h=(int)(36*(1-k));
+double k=Math.Max(f.squash,f.done?0:Flight.Clamp(f.vy/1800,0,.36));var crop=Crop(pic.Image);int m=Math.Max(crop.Width,crop.Height);
+int w=Math.Max(1,(int)Math.Round(36.0*crop.Width/m*(1+.48*k))),h=Math.Max(1,(int)Math.Round(36.0*crop.Height/m*(1-k)));
 pic.SizeMode=PictureBoxSizeMode.StretchImage;pic.SetBounds((148-w)/2,94-h,w,h);
 }}
 
@@ -93,7 +94,7 @@ if(f.hits>before&&before==0)Sound();
 desk.Location=new Point((int)Math.Round(f.x),(int)Math.Round(f.y));
 double k=Math.Max(f.squash,f.done?0:Flight.Clamp(f.vy/1800,0,0.36));
 int w=normalSize,h=normalSize;
-if(photo.Width>photo.Height)h=Math.Max(1,h*photo.Height/photo.Width);else w=Math.Max(1,w*photo.Width/photo.Height);
+var crop=Crop(pet.Image);if(crop.Width>crop.Height)h=Math.Max(1,(int)Math.Round((double)h*crop.Height/crop.Width));else w=Math.Max(1,(int)Math.Round((double)w*crop.Width/crop.Height));
 int tw=(int)Math.Min(216,Math.Round(w*(1+0.48*k))),th=Math.Max(1,(int)Math.Round(h*(1-k)));
-var box=new Rectangle((220-tw)/2,60+(normalSize+h)/2-th,tw,th);if(pet.Bounds!=box)pet.Bounds=box;
+var box=new Rectangle((220-tw)/2,60+normalSize-th,tw,th);if(pet.Bounds!=box)pet.Bounds=box;
 if(f.done&&f.squash<=0){Recover();SaveSettings();rest=20;floorUntil=now+3500;floor=new Rectangle(f.limits.Left,f.limits.Bottom,f.limits.Width,0);}}}

@@ -29,10 +29,10 @@ spriteBlob=hash+"|"+string.Join("|",parts);}
 catch(Exception e){Report(e);spriteBlob="";}
 return spriteBlob;}
 static string Png(Image src,int max){
-int m=Math.Max(src.Width,src.Height),t=Math.Min(max,m);
-int w=Math.Max(1,src.Width*t/m),h=Math.Max(1,src.Height*t/m);
+var crop=Crop(src);int m=Math.Max(crop.Width,crop.Height),t=Math.Min(max,m);
+int w=Math.Max(1,crop.Width*t/m),h=Math.Max(1,crop.Height*t/m);
 using(var b=new Bitmap(w,h,PixelFormat.Format32bppArgb)){
-using(var g=Graphics.FromImage(b)){g.InterpolationMode=m%t==0?InterpolationMode.NearestNeighbor:InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=PixelOffsetMode.Half;g.DrawImage(src,new Rectangle(0,0,w,h));}
+using(var g=Graphics.FromImage(b)){g.InterpolationMode=m%t==0?InterpolationMode.NearestNeighbor:InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=PixelOffsetMode.Half;g.DrawImage(src,new Rectangle(0,0,w,h),crop,GraphicsUnit.Pixel);}
 using(var ms=new MemoryStream()){b.Save(ms,ImageFormat.Png);return Convert.ToBase64String(ms.ToArray());}}}
 static Bitmap FromPng(string b64){
 using(var ms=new MemoryStream(Convert.FromBase64String(b64)))using(var im=Image.FromStream(ms,false,true)){
@@ -68,7 +68,7 @@ if(blob==null){DefaultLook(v);return;}
 try{var parts=blob.Split('|');var idle=FromPng(parts[1]);
 v.Free();v.owned=true;v.idle=idle;v.blob=blob;
 if(parts.Length>=4){for(int i=0;i<2;i++){var l=FromPng(parts[2+i]);v.left[i]=l;var r=new Bitmap(l);r.RotateFlip(RotateFlipType.RotateNoneFlipX);v.right[i]=r;}v.walks=true;}
-v.pic.Image=v.idle;}
+FitFrames(v.idle,v.left[0],v.left[1],v.right[0],v.right[1]);v.pic.Image=v.idle;}
 catch{DefaultLook(v);v.blob=blob;}}
 int FriendY(Rectangle a,Form v){return edge==1?a.Top:a.Bottom-v.Height;}
 
@@ -83,7 +83,7 @@ var nameSize=TextRenderer.MeasureText(p.name,v.nameFont);var stateSize=TextRende
 int w=Math.Min(146,nameSize.Width+14),h=Math.Min(28,nameSize.Height+8);
 int sw=Math.Min(146,stateSize.Width+12),sh=Math.Min(55-h,stateSize.Height+4);
 v.tag.SetBounds((148-w)/2,56-h,w,h);v.stateTag.SetBounds((148-sw)/2,55-h-sh,sw,sh);}
-bool hover=v.pic.Bounds.Contains(v.PointToClient(Cursor.Position));
+bool hover=OverPet(v.pic,v.PointToClient(Cursor.Position));
 TakeFlight(p);
 bool showTag=!Carrying(p.id)&&(!fresh||quiet||!chatBubble)&&!pops.ContainsKey(p.id)&&!v.grabbed&&!airborne.ContainsKey(p.id)&&(tagsAlways||hover);
 v.tag.Visible=showTag;v.stateTag.Visible=showTag&&state.Length>0;

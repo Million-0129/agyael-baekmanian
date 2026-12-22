@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 // 1.01 · 런처(메인 창) 하단 배치
 partial class Oshi{
-const string Version="1.18";
+const string Version="1.19";
 static readonly Rectangle Card=new Rectangle(20,390,640,258);
 WalkPreview preview;Timer previewTimer=new Timer{Interval=140};
 int previewX,previewDir=-1,previewStep;
@@ -143,16 +143,16 @@ if(Source==null)return;Rectangle r;var im=Source(out r);if(im==null)return;
 if(im!=animating){if(animating!=null)try{ImageAnimator.StopAnimate(animating,Tick);}catch{}animating=null;
 if(ImageAnimator.CanAnimate(im)){ImageAnimator.Animate(im,Tick);animating=im;}}
 if(animating!=null)ImageAnimator.UpdateFrames(im);
-double z=Math.Min((double)r.Width/im.Width,(double)r.Height/im.Height);
-int w=Math.Max(1,(int)(im.Width*z)),h=Math.Max(1,(int)(im.Height*z));
+var crop=Crop(im);double z=Math.Min((double)r.Width/crop.Width,(double)r.Height/crop.Height);
+int w=Math.Max(1,(int)(crop.Width*z)),h=Math.Max(1,(int)(crop.Height*z));
 var g=e.Graphics;var at=new Rectangle(r.Left+(r.Width-w)/2,r.Bottom-h,w,h);
 // 움직이는 GIF가 아니면 줄인 그림을 한 번만 만들어 두고 그대로 찍는다 (매번 고품질 축소를 하지 않음)
 if(animating==null){Bitmap small;if(!scaled.TryGetValue(im,out small)||small.Width!=w||small.Height!=h){if(small!=null)small.Dispose();
 if(scaled.Count>8){foreach(var b in scaled.Values)b.Dispose();scaled.Clear();}
-small=new Bitmap(w,h);using(var sg=Graphics.FromImage(small)){sg.InterpolationMode=z>=1?InterpolationMode.NearestNeighbor:InterpolationMode.HighQualityBicubic;sg.PixelOffsetMode=PixelOffsetMode.Half;sg.DrawImage(im,new Rectangle(0,0,w,h));}
+small=new Bitmap(w,h);using(var sg=Graphics.FromImage(small)){sg.InterpolationMode=z>=1?InterpolationMode.NearestNeighbor:InterpolationMode.HighQualityBicubic;sg.PixelOffsetMode=PixelOffsetMode.Half;sg.DrawImage(im,new Rectangle(0,0,w,h),crop,GraphicsUnit.Pixel);}
 scaled[im]=small;}g.DrawImageUnscaled(small,at.Location);return;}
 g.InterpolationMode=z>=1?InterpolationMode.NearestNeighbor:InterpolationMode.HighQualityBicubic;g.PixelOffsetMode=PixelOffsetMode.Half;
-g.DrawImage(im,at);}
+g.DrawImage(im,at,crop,GraphicsUnit.Pixel);}
 readonly System.Collections.Generic.Dictionary<Image,Bitmap> scaled=new System.Collections.Generic.Dictionary<Image,Bitmap>();
 void Tick(object s,EventArgs e){}
 protected override void Dispose(bool disposing){if(disposing){if(animating!=null){try{ImageAnimator.StopAnimate(animating,Tick);}catch{}animating=null;}foreach(var b in scaled.Values)b.Dispose();scaled.Clear();}base.Dispose(disposing);}

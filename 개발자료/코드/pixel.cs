@@ -14,6 +14,11 @@ int[] rgba;
 Image source;
 PictureBoxSizeMode fit;
 bool animated;
+public bool Hit(Point p){
+if(!ClientRectangle.Contains(p)||Image==null)return false;
+if(source!=Image||buffer==null||buffer.Size!=ClientSize)return Painted(this).Contains(p);
+return rgba[p.Y*Width+p.X]!=MaskColor.ToArgb();}
+protected override void OnMouseDown(MouseEventArgs e){if(Hit(e.Location))base.OnMouseDown(e);}
 protected override void Dispose(bool disposing){
 if(disposing&&buffer!=null){buffer.Dispose();buffer=null;}base.Dispose(disposing);}
 protected override void OnPaintBackground(PaintEventArgs e){}
@@ -32,14 +37,8 @@ using(var g=Graphics.FromImage(buffer)){
 g.Clear(Color.Transparent);
 g.InterpolationMode=InterpolationMode.NearestNeighbor;
 g.PixelOffsetMode=PixelOffsetMode.Half;
-if(animated){using(var pe=new PaintEventArgs(g,ClientRectangle))base.OnPaint(pe);}
-else{
-int w=Width,h=Height;
-if(fit==PictureBoxSizeMode.Zoom){
-double z=Math.Min((double)Width/img.Width,(double)Height/img.Height);
-w=Math.Max(1,(int)Math.Round(img.Width*z));h=Math.Max(1,(int)Math.Round(img.Height*z));}
-g.DrawImage(img,new Rectangle((Width-w)/2,(Height-h)/2,w,h),0,0,img.Width,img.Height,GraphicsUnit.Pixel);
-}}
+if(animated){var state=g.Save();try{g.SetClip(Rectangle.Empty);using(var pe=new PaintEventArgs(g,ClientRectangle))base.OnPaint(pe);}finally{g.Restore(state);}}
+g.DrawImage(img,PetBox(this),Crop(img),GraphicsUnit.Pixel);}
 var data=buffer.LockBits(ClientRectangle,ImageLockMode.ReadWrite,PixelFormat.Format32bppArgb);
 try{
 int n=Width*Height,mask=MaskColor.ToArgb();
@@ -54,3 +53,4 @@ e.Graphics.DrawImageUnscaled(buffer,0,0);
 }
 }
 }
+

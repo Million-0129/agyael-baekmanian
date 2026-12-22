@@ -101,5 +101,7 @@ if(mine)ChatNotice(p,pet,false,bitmap);
 else if(friends.ContainsKey(owner))ChatNotice(p,friends[owner].Controls[1],false,bitmap);}
 void EnlargeDrawing(Bitmap image){
 using(var copy=new Bitmap(image))using(var view=new Form{Text="그림 크게 보기",BackColor=Color.White,ClientSize=new Size(512,384),StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedDialog}){
+view.MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Right)DrawingMenu(view,copy);};
 view.Paint+=(s,e)=>DrawPixels(e.Graphics,copy,view.ClientRectangle);view.ShowDialog(chatWin);}}
 }
+
