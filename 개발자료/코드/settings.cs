@@ -43,7 +43,7 @@ if(hotStatus!=null&&!hotStatus.IsDisposed)hotStatus.Text=KeyStatus();}
 string KeyStatus(){return notice==""?"단축키 등록 완료":notice.StartsWith(" ")?"등록 실패 "+notice+"  ·  다른 앱이나 중복 실행을 확인하세요.":notice;}
 [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr h,int id,uint mod,uint key);
 [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr h,int id);
-Keys[] keys={Keys.H,Keys.M,Keys.Up,Keys.Down,Keys.Left,Keys.Right,Keys.I,Keys.R};
+Keys[] keys={Keys.H,Keys.M,Keys.Up,Keys.Down,Keys.Left,Keys.Right,Keys.I,Keys.R,Keys.P};
 string cfg{get{return Path.Combine(root,"settings.txt");}}
 static int Option(string[] a,int i,int lo,int hi,int fallback){
 int n;return i<a.Length&&int.TryParse(a[i],out n)&&n>=lo&&n<=hi?n:fallback;}
@@ -94,7 +94,7 @@ void ApplyLook(){desk.Opacity=opacity/100.0;talk.Font=new Font(Face,9*scale/100f
 void ToggleDesk(){EndMove();showDesk=!desk.Visible;motion.Interval=showDesk?33:250;desk.Visible=showDesk;foreach(var v in friends.Values)v.Visible=showDesk;SaveSettings(19);if(syncChar!=null)syncChar();}
 protected override void WndProc(ref Message m){
 base.WndProc(ref m);if(m.Msg!=0x312)return;int i=m.WParam.ToInt32()-700;
-if(i==0)ToggleDesk();if(i==1){quiet=!quiet;if(quiet)StopTone();if(silent!=null)silent.Checked=quiet;until=DateTime.MinValue;Status();SaveSettings();}
+if(i==0)ToggleDesk();if(i==1)DoNotDisturb(!quiet);if(i==8)TogglePass();
 if(i>=2&&i<=5){edge=i-1;if(side!=null)side.SelectedIndex=edge;SaveSettings();Sense();}
 if(i==6)Quick();if(i==7)ChatWindow();}
 void LeaveGroup(){FlushGroupTime();StopBanners();if(drawingWindow!=null)drawingWindow.Close();sync.Stop();ClearTower();airborne.Clear();lastThrow.Clear();if(quick!=null){quick.Hide();quickText.Clear();}ClearPops();StopNear();if(connection!=null)connection.Enabled=true;if(hint!=null)hint.Text=connection.SelectedIndex==0?"코드가 있는 친구만 입장할 수 있어요.":"같은 공유기에서 그룹 찾기를 눌러 주세요.";if(group!=null)group.Dispose();group=null;foreach(var v in friends.Values)v.Dispose();friends.Clear();seenMsg.Clear();ClearChat();ChatHeader();if(info!=null)info.Text="참여 중인 그룹 없음";}
@@ -205,7 +205,7 @@ void SetSharing(bool value){
 if(value==share||!settingsReady)return;
 share=value;SyncSharing();SaveSettings(10);Sense();SharePreview(SharedState());if(group!=null)Network();}
 string SharedState(){
-if(!share||mode==6)return "";
+if(!share||mode==6)return "";if(away!="")return away;
 if(custom!="")return custom;
 string value=StatusLine(true);
 return value.EndsWith(" 사용 중")?"앱 사용 중":value;}
@@ -291,9 +291,9 @@ var bubbleOpt=Place(alerts,new CheckBox{Text="채팅 말풍선",Checked=chatBubb
 bubbleOpt.CheckedChanged+=delegate{chatBubble=bubbleOpt.Checked;if(!chatBubble)ClearPops();SaveSettings();};
 var flyOpt=Place(alerts,new CheckBox{Text="티비플 효과",Checked=danmaku},130,4,124,30);flyOpt.CheckedChanged+=delegate{danmaku=flyOpt.Checked;SaveSettings();if(danmaku)FlyComment("채팅이 화면을 가로질러 흘러가요",false,true);};
 var bossOpt=Place(alerts,new CheckBox{Text="입장 연출",Checked=bossIntro},258,4,140,30);bossOpt.CheckedChanged+=delegate{bossIntro=bossOpt.Checked;SaveSettings();if(!bossIntro)StopBanners();else if(!quiet)QueueBoss(OneGreeting(lines.Text,rng),nick.Text,ActiveEffect,null,true);};
-Btn(alerts,"알림 미리보기",403,0,182,()=>{if(quiet){MessageBox.Show("시스템 설정 → 표시 탭의 조용히 모드를 해제하세요.");return;}if(!desk.Visible)ToggleDesk();ChatNotice(new Party.Peer{id=group==null?"preview":group.id,name=nick.Text,msg="지금 뭐 해?"},pet);if(danmaku)FlyComment("지금 뭐 해?",true,true);});
+Btn(alerts,"알림 미리보기",403,0,182,()=>{if(quiet){MessageBox.Show("시스템 설정 → 표시 탭의 방해금지를 해제하세요.");return;}if(!desk.Visible)ToggleDesk();ChatNotice(new Party.Peer{id=group==null?"preview":group.id,name=nick.Text,msg="지금 뭐 해?"},pet);if(danmaku)FlyComment("지금 뭐 해?",true,true);});
 var d=Page("  표시  ");
-silent=Check(d,"조용히 모드  ·  대사와 알림음 숨김",14,quiet,b=>{quiet=b;if(b)StopTone();until=DateTime.MinValue;Status();SaveSettings();});
+silent=Check(d,"방해금지  ·  대사, 알림음과 팝업 숨김",14,quiet,b=>{if(quiet!=b)DoNotDisturb(b);});
 Range(d,"말풍선 표시 시간",77,1,30,seconds,"초",v=>seconds=v);
 Range(d,"말풍선 크기",147,70,140,scale,"%",v=>{scale=v;ApplyLook();});
 Btn(d,"말풍선 모양 · 색",22,220,212,()=>Settings(6));
@@ -306,7 +306,7 @@ L(pos,"산책 위치",135);side=Place(pos,new ComboBox{DropDownStyle=ComboBoxSty
 mon.SelectedIndexChanged+=delegate{screen=mon.SelectedIndex;if(screen!=0&&edge==0)side.SelectedIndex=2;SaveSettings();Sense();};
 side.SelectedIndexChanged+=delegate{edge=side.SelectedIndex;if(edge==0)mon.SelectedIndex=0;SaveSettings();Sense();};
 var audio=Page("소리");AudioPage(audio);
-var hot=Page("  단축키  ");L(hot,"Ctrl + Alt 와 함께 누르세요.",25);L(hot,"H     캐릭터 표시 전환                 M     조용히 모드\n방향키     모니터 상하좌우 배치",92);L(hot,"I     채팅창 열기 / 닫기\nR     채팅 내역 열기 / 닫기",168);hotStatus=L(hot,KeyStatus(),240);Btn(hot,"단축키 다시 등록",22,300,212,()=>{ReleaseKeys();BindKeys();});
+var hot=Page("  단축키  ");L(hot,"Ctrl + Alt 와 함께 누르세요.",25);L(hot,"H     캐릭터 표시 전환                 M     방해금지\n방향키     모니터 상하좌우 배치",92);L(hot,"I     채팅창 열기 / 닫기\nR     채팅 내역 열기 / 닫기           P     클릭 통과",168);hotStatus=L(hot,KeyStatus(),240);Btn(hot,"단축키 다시 등록",22,300,212,()=>{ReleaseKeys();BindKeys();});
 hot.VisibleChanged+=delegate{if(hot.Visible)BindKeys();};
 var gen=Page("  일반 · 정보  ");
 

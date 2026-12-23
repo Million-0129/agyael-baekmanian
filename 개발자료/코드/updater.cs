@@ -70,6 +70,7 @@ try{Directory.CreateDirectory(root);if(File.Exists(file)&&File.ReadAllText(file)
 File.WriteAllText(file,Version);}catch(Exception ex){Report(ex);}
 MessageBox.Show(this,"니미하이 "+Version+" 업데이트 완료"+UpdateSummary(Version),"이번 버전에서 달라진 점");}
 static string UpdateSummary(string version){
+if(version=="1.21")return "\n\n• 돈벌러가자와 무리야를 각 10장에 추가했어요.\n• 잠수 상태, 클릭 통과, 방해금지를 설정할 수 있어요.\n• 채팅 이미지 붙여넣기와 메시지 복사를 지원해요.";
 if(version=="1.20")return "\n\n• 이름이 니미하이로 바뀌었어요.\n• 내 입장과 친구의 새 입장 연출을 표시해요.\n• 채팅 내역에서 링크를 확인하고 Chrome으로 열 수 있어요.\n• 움직이는 스티커의 말풍선 표시 시간을 늘렸어요.";
 if(version=="1.19")return "\n\n• 캐릭터 바깥의 투명 여백을 자동으로 제외해요.\n• 쌓인 캐릭터의 말풍선을 머리 위에 순서대로 표시해요.\n• 캐릭터 우클릭으로 방향키 이동을 시작해요.\n• 그림 우클릭 저장과 더보기 메뉴의 대화 범위 캡처를 추가했어요.";
 if(version=="1.18")return "\n\n• 일반 스티커 7종 추가 · 침묵, 어서와, 축하, 나가자, 갸웃, 기뻐, 힘내\n• 스티커를 꾹 눌러 옮기면 순서가 저장돼요\n• 스티커 선택창을 한 줄 5개로 정리하고 GIF 배지 추가\n• 채팅 내역 움짤 깜빡임 개선\n• ";
@@ -114,7 +115,7 @@ if(versionLabel!=null){versionLabel.Text="업데이트 "+r.version+" ›";versio
 if(manual){if(announced!=r.version)MarkUpdate(r.version);ApplyUpdate();return;}
 if(announced==r.version)return;
 ShowUpdateNote(r.version);
-if(tray!=null)try{tray.ShowBalloonTip(8000,"니미하이 "+r.version+" 업데이트","눌러서 업데이트를 확인하세요. 런처 오른쪽 아래에서도 열 수 있어요.",ToolTipIcon.Info);}catch(Exception ex){Report(ex);}
+if(!quiet&&tray!=null)try{tray.ShowBalloonTip(8000,"니미하이 "+r.version+" 업데이트","눌러서 업데이트를 확인하세요. 런처 오른쪽 아래에서도 열 수 있어요.",ToolTipIcon.Info);}catch(Exception ex){Report(ex);}
 if(tray!=null||updateNote!=null||Visible)MarkUpdate(r.version);}
 
 void UpdateLater(){DismissUpdate();MessageBox.Show("런처 오른쪽 아래의 버전 표시를 클릭하면 나중에 업데이트할 수 있어요.","업데이트 보류");}

@@ -94,7 +94,7 @@ var sound=Place(fx,new CheckBox{Text="입장 효과음",Checked=wallet.sound},43
 sound.CheckedChanged+=delegate{WalletEdit(w=>{w.sound=sound.Checked;return true;});};
 var previewButton=Place(fx,new Button{Text="미리보기",FlatStyle=FlatStyle.Flat,BackColor=Color.White},24,315,154,42);
 var buy=Place(fx,new Button{FlatStyle=FlatStyle.Flat,BackColor=Color.FromArgb(218,244,227)},190,315,235,42);
-Place(f,new Label{Text="매일 출석 +30   ·   친구와 누적 1시간 +20   ·   산책 +10~50   ·   집중 완료 +10\n이 PC의 현재 프로필에 영구 소장돼요. 새 스티커 7종은 1.18 이상에서 보여요.\n구매한 스티커는 채팅창의 스티커 버튼으로 보내세요.",UseMnemonic=false,TextAlign=ContentAlignment.MiddleCenter},24,445,592,97);
+Place(f,new Label{Text="매일 출석 +30   ·   친구와 누적 1시간 +20   ·   산책 +10~50   ·   집중 완료 +10\n이 PC의 현재 프로필에 영구 소장돼요. 돈벌러가자·무리야는 1.21 이상에서 보여요.\n구매한 스티커는 채팅창의 스티커 버튼으로 보내세요.",UseMnemonic=false,TextAlign=ContentAlignment.MiddleCenter},24,445,592,97);
 var order=new[]{2,3,4,6,7,8};for(int i=0;i<order.Length;i++){int k=order[i];var b=choices[k]=Place(fx,new Button{FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand},24+i%2*302,12+i/2*72,290,62);
 b.Click+=delegate{pick=k;refreshShop();};}
 var reset=Place(fx,new Button{Text="기본 연출로 돌아가기",FlatStyle=FlatStyle.Flat,BackColor=Color.White},437,315,179,42);

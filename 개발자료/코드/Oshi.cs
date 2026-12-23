@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("니미하이")]
 [assembly:System.Reflection.AssemblyProduct("니미하이")]
-[assembly:System.Reflection.AssemblyVersion("1.0.20.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.21.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -67,7 +67,7 @@ e.Cancel=true;SaveSettings();Save();Hide();return;}
 if(tray!=null){tray.Visible=false;tray.Dispose();}base.OnFormClosing(e);}
 void TrayStart(){
 if(Environment.OSVersion.Platform!=PlatformID.Win32NT)return;
-try{var m=new ContextMenuStrip{Font=Font};m.Items.Add("런처 열기",null,(s,e)=>OpenHome());m.Items.Add("방만들기/참여하기",null,(s,e)=>Settings(0));m.Items.Add("캐릭터 표시 전환",null,(s,e)=>ToggleDesk());m.Items.Add("종료",null,(s,e)=>Quit());
+try{var m=new ContextMenuStrip{Font=Font};m.Items.Add("런처 열기",null,(s,e)=>OpenHome());m.Items.Add("방만들기/참여하기",null,(s,e)=>Settings(0));m.Items.Add("캐릭터 표시 전환",null,(s,e)=>ToggleDesk());Convenience(m);m.Items.Add("종료",null,(s,e)=>Quit());
 tray=new NotifyIcon{Icon=Icon??SystemIcons.Application,Text="니미하이",ContextMenuStrip=m,Visible=true};tray.DoubleClick+=delegate{OpenHome();};tray.BalloonTipClicked+=delegate{if(newer!=null)ApplyUpdate();};}catch(Exception ex){Report(ex);}}
 void ResumeWalk(){EndMove();Recover();held=drag=false;walk=follow=walking.Checked=anchor.Checked=true;pauseUntil=floorUntil=rest=0;Sense();motion.Start();if(!desk.Visible)ToggleDesk();}
 static string BrowserTitle(string title){
@@ -79,7 +79,7 @@ if(title.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))title=title.Substri
 title=title.Replace("\r"," ").Replace("\n"," ").Trim();
 return title.Length>22?title.Substring(0,char.IsHighSurrogate(title[21])?21:22)+"…":title;}
 string StatusLine(bool groupView){
-if(mode==6)return "";
+if(away!="")return away;if(mode==6)return "";
 if(custom!="")return custom;
 if(mode!=0)return modes[mode];
 if(run)return groupView?"집중 중":"집중 중 · "+Math.Max(0,(int)Math.Ceiling((end-DateTime.Now).TotalMinutes))+"분";
@@ -122,11 +122,12 @@ void ShowInfo(){
 var pos=desk.PointToClient(Cursor.Position);
 bool over=OverPet(pet,pos)||(talk.Visible&&talk.Bounds.Contains(pos));
 if(over){bool entering=watch.ElapsedMilliseconds>=hoverEnd;hoverEnd=watch.ElapsedMilliseconds+320;if(entering){Sense();Status();}}
-bool visible=!(group!=null&&(Carrying(group.id)||pops.ContainsKey(group.id)))&&!drag&&!held&&flight==null&&((watch.ElapsedMilliseconds<hoverEnd)||(!quiet&&DateTime.Now<until));
+bool visible=!(group!=null&&(Carrying(group.id)||pops.ContainsKey(group.id)))&&!drag&&!held&&flight==null&&(away!=""||(watch.ElapsedMilliseconds<hoverEnd)||(!quiet&&DateTime.Now<until));
 if(talk.Visible!=visible)talk.Visible=visible;if(talk.Image!=null&&DateTime.Now>=until)talk.Image=null;}
 long nextStep,lastDragDraw;
 Timer sync=new Timer{Interval=100};
 void Frame(){
+if(away!=""&&DateTime.UtcNow>=awayEnd)SetAway("",0);
 long now=watch.ElapsedMilliseconds;
 bool fast=held||drag||flight!=null;
 if(desk.Visible&&(fast||now>=nextStep)){
@@ -195,7 +196,7 @@ pic.SizeMode=PictureBoxSizeMode.Zoom;pic.BackColor=Color.Transparent;pic.Cursor=
 desk.Controls.Add(pet);pet.Bounds=new Rectangle(30,58,160,160);room.Controls.Add(avatar);avatar.Bounds=new Rectangle(200,32,240,236);
 avatar.Click+=delegate{RoomSay(PickOne(lines.Text));};
 pet.MouseDown+=Grab;pet.MouseMove+=Pull;pet.MouseUp+=ReleasePet;pet.MouseCaptureChanged+=delegate{if(!pet.Capture)held=false;};
-var menu=new ContextMenuStrip{Font=Font};SetupPet(menu);menu.Items.Add("내 캐릭터 이동  ·  방향키",null,(s,e)=>OpenMove());menu.Items.Add("런처 열기",null,(s,e)=>OpenHome());menu.Items.Add("채팅창 열기    Ctrl+Alt+I",null,(s,e)=>Quick());menu.Items.Add("채팅 내역    Ctrl+Alt+R",null,(s,e)=>ChatWindow());menu.Items.Add("캐릭터 설정",null,(s,e)=>Settings(7));menu.Items.Add(modesMenu);menu.Items.Add("산책 다시 시작",null,(s,e)=>ResumeWalk());menu.Items.Add("숨기기",null,(s,e)=>ToggleDesk());menu.Items.Add("종료",null,(s,e)=>Quit());pet.ContextMenuStrip=menu;
+var menu=new ContextMenuStrip{Font=Font};SetupPet(menu);TrackPet(desk);Convenience(menu);menu.Items.Add("내 캐릭터 이동  ·  방향키",null,(s,e)=>OpenMove());menu.Items.Add("런처 열기",null,(s,e)=>OpenHome());menu.Items.Add("채팅창 열기    Ctrl+Alt+I",null,(s,e)=>Quick());menu.Items.Add("채팅 내역    Ctrl+Alt+R",null,(s,e)=>ChatWindow());menu.Items.Add("캐릭터 설정",null,(s,e)=>Settings(7));menu.Items.Add(modesMenu);menu.Items.Add("산책 다시 시작",null,(s,e)=>ResumeWalk());menu.Items.Add("숨기기",null,(s,e)=>ToggleDesk());menu.Items.Add("종료",null,(s,e)=>Quit());pet.ContextMenuStrip=menu;
 FormClosing+=delegate{EndMove();};
 desk.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;if(desk.Visible)ToggleDesk();}};
 BuildLauncher();
@@ -206,7 +207,7 @@ if(run){var t=end-DateTime.Now;if(t.TotalSeconds<=0){ToggleFocus();Award(10,"집
 
 if(basic)root=Path.Combine(Path.GetTempPath(),"AgyaelSafe_Baekmanian");LoadUser("guest");Shown+=delegate{if(basic)Text+="  (안전 모드)";RepairStartup();try{InitSettings();}catch(Exception e){Report(e);}try{StartUpdates();}catch(Exception e){Report(e);}TrayStart();if(showDesk)desk.Show();Status();tick.Start();RestoreGroup();};FormClosing+=delegate{SaveSettings();FlushGroupTime();Save();tick.Stop();desk.Dispose();};
 }
-void LoadUser(string id){LeaveGroup();if(run)ToggleFocus();dir=Path.Combine(root,id);Directory.CreateDirectory(dir);string[] a=File.Exists(dir+"/info")?File.ReadAllLines(dir+"/info"):new[]{"모찌","0","0","오늘도 만나러 왔네!","한 컷만 더 그려볼까?","손목 풀고 물 한 잔 ♡"};
+void LoadUser(string id){away="";LeaveGroup();if(run)ToggleFocus();dir=Path.Combine(root,id);Directory.CreateDirectory(dir);string[] a=File.Exists(dir+"/info")?File.ReadAllLines(dir+"/info"):new[]{"모찌","0","0","오늘도 만나러 왔네!","한 컷만 더 그려볼까?","손목 풀고 물 한 잔 ♡"};
 if(a.Length<3){File.Copy(dir+"/info",dir+"/info."+DateTime.UtcNow.Ticks+".bak");a=new[]{"모찌","0","0","안녕!"};}nick.Text=a[0];int.TryParse(a[1],out stars);int.TryParse(a[2],out style);if(style<0||style>2)style=0;lines.Text=Intro(a);
 RestorePet();LoadActivity();LoadWallet();Save();if(tick.Enabled)RestoreGroup();}
 void Save(){File.WriteAllLines(dir+"/info",new[]{nick.Text,stars.ToString(),style.ToString(),lines.Text});RefreshBalance();theme.Text=Themes[style]+"  ·  방 꾸미기 1장";room.Invalidate();}
@@ -276,7 +277,7 @@ reload.Click+=delegate{rescan();};
 f.Activated+=delegate{if(fromFolder){fromFolder=false;rescan();}};
 refresh();f.ShowDialog(this);thumbs.Images.Clear();foreach(var bmp in pool)bmp.Dispose();}}
 string PickOne(string s){var a=s.Split(new[]{'|','\r','\n'},StringSplitOptions.RemoveEmptyEntries);return a.Length==0?"안녕!":a[rng.Next(a.Length)];}
-void Say(string s){talk.Image=null;if(quiet){Status();return;}until=DateTime.Now.AddSeconds(seconds);talk.Text=nick.Text+"  ♡\n"+s;}
+void Say(string s){talk.Image=null;if(quiet||away!=""){Status();return;}until=DateTime.Now.AddSeconds(seconds);talk.Text=nick.Text+"  ♡\n"+s;}
 void Speak(){Say(PickOne(lines.Text));}
 void ToggleFocus(){run=!run;min.Enabled=!run;clock.Text=run?"집중 중 · 중지":"분 집중 시작";if(run){end=DateTime.Now.AddMinutes((int)min.Value);Say("옆에서 기다릴게!");}}
 void Game(){

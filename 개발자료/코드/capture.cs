@@ -47,6 +47,7 @@ if(e.Button==MouseButtons.Right&&selectingChat){EndRange();return;}
 int i=chatList.IndexFromPoint(e.Location);if(i<0||i>=chatList.Items.Count||!chatList.GetItemRectangle(i).Contains(e.Location))return;
 var line=(ChatLine)chatList.Items[i];
 if(e.Button==MouseButtons.Right&&line.drawing!=null){DrawingMenu(chatWin,line.drawing);return;}
+if(e.Button==MouseButtons.Right&&line.sticker<0&&!string.IsNullOrEmpty(line.msg)){CopyMessage(line.msg);return;}
 if(!selectingChat){if(e.Button==MouseButtons.Left){var urls=LinkAt(e.Location);if(urls!=null)AskLink(urls);}return;}
 if(e.Button!=MouseButtons.Left)return;
 if(captureStart==null){captureStart=line;ChatHeader();chatList.Invalidate();return;}

@@ -54,7 +54,7 @@ string loadedTone="";
 static int Mci(string cmd){return mciSendString(cmd,null,0,IntPtr.Zero);}
 void StopTone(){if(loadedTone!=""){try{Mci("close agtone");}catch{}loadedTone="";}}
 void PlayChat(bool test=false){
-if(quiet||volume==0){if(test)MessageBox.Show("조용히 모드 또는 음량을 확인하세요.");return;}
+if(quiet||volume==0){if(test)MessageBox.Show("방해금지 또는 음량을 확인하세요.");return;}
 if(tone==""){Sound();return;}
 try{
 string path=Path.Combine(ToneRoot,tone);

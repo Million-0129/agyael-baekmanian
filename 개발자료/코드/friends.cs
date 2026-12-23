@@ -50,7 +50,7 @@ if(disposing){if(nameFont!=null)nameFont.Dispose();if(stateFont!=null)stateFont.
 FriendWindow Friend(Party.Peer p){
 Form f;if(friends.TryGetValue(p.id,out f))return (FriendWindow)f;
 var v=new FriendWindow{Passive=true,Icon=Icon,FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=false,BackColor=MaskColor,TransparencyKey=MaskColor,StartPosition=FormStartPosition.Manual,ClientSize=new Size(148,94),Opacity=desk.Opacity};
-v.nameFont=new Font(Face,9);v.stateFont=new Font(Face,8);
+TrackPet(v);v.nameFont=new Font(Face,9);v.stateFont=new Font(Face,8);
 v.stateTag=new Label{BackColor=Color.White,ForeColor=Color.DimGray,TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false,AutoEllipsis=true,Font=v.stateFont,Visible=false};
 v.tag=new Label{BackColor=Color.White,ForeColor=ForeColor,BorderStyle=BorderStyle.FixedSingle,TextAlign=ContentAlignment.MiddleCenter,UseMnemonic=false,AutoEllipsis=true,Font=v.nameFont,Visible=false};
 v.pic=new PixelPet{Bounds=new Rectangle(56,58,36,36),SizeMode=PictureBoxSizeMode.Zoom};

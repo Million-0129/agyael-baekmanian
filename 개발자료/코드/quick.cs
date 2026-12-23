@@ -40,7 +40,7 @@ c.MouseUp+=delegate{slide=false;RememberQuick();};}
 quickText=Place(quick,new TextBox{BorderStyle=BorderStyle.None,Font=new Font(Face,11),MaxLength=512},71,12,159,25);
 quickText.Top=(48-quickText.Height)/2;
 StickerButton(quick,234,7);MoreChat(quick,296,7,34);
-quickSend=Place(quick,new Button{Text="전송"},331,7,55,34);
+quickText.KeyDown+=PasteChat;quickSend=Place(quick,new Button{Text="전송"},331,7,55,34);
 var close=Place(quick,new Button{Text="×",Font=new Font(Face,14)},7,7,34,34);
 var history=Place(quick,new Button{Text="≡",Font=new Font(Face,14)},388,7,36,34);history.Click+=delegate{ChatWindow();};
 foreach(var b in new[]{quickSend,close,history}){b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;b.ForeColor=ForeColor;b.TabStop=false;}

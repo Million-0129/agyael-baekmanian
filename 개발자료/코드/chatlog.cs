@@ -86,7 +86,7 @@ StickerButton(chatWin,206,493);MoreChat(chatWin,269,493,36);
 chatInput=new TextBox{Bounds=new Rectangle(14,496,186,30),MaxLength=512};
 var send=new Button{Text="전송",Bounds=new Rectangle(309,492,57,36),FlatStyle=FlatStyle.Flat,BackColor=Color.White,Cursor=Cursors.Hand};send.FlatAppearance.BorderColor=Color.FromArgb(212,215,221);
 Action submit=delegate{if(group==null){MessageBox.Show(chatWin,"먼저 그룹에 참여하세요.");return;}var t=chatInput.Text.Trim();if(t=="")return;if(!CheckChatLength(chatWin,t))return;group.Chat(t);chatInput.Clear();Network();chatInput.Focus();};
-send.Click+=delegate{submit();};chatInput.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;submit();}};
+send.Click+=delegate{submit();};chatInput.KeyDown+=PasteChat;chatInput.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;submit();}};
 chatWin.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;if(selectingChat)EndRange();else chatWin.Close();}};
 chatWin.Controls.AddRange(new Control[]{head,chatList,chatInput,send});
 chatList.Items.AddRange(chatLines.Cast<object>().ToArray());
