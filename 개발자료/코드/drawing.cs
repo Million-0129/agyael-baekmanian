@@ -75,7 +75,7 @@ void OpenPad(){
 if(group==null){MessageBox.Show("먼저 그룹에 참여하세요.");return;}
 if(quick!=null&&quick.Visible)quick.Hide();
 if(drawingWindow!=null&&!drawingWindow.IsDisposed){drawingWindow.WindowState=FormWindowState.Normal;drawingWindow.Activate();return;}
-var destination=group;var f=drawingWindow=new Form{Text="아갤 뭐해 · 그림 보내기 · "+group.name,Icon=Icon,Font=Font,BackColor=Color.White,ClientSize=new Size(544,552),MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle,StartPosition=FormStartPosition.CenterScreen,KeyPreview=true};
+var destination=group;var f=drawingWindow=new Form{Text="니미하이 · 그림 보내기 · "+group.name,Icon=Icon,Font=Font,BackColor=Color.White,ClientSize=new Size(544,552),MaximizeBox=false,FormBorderStyle=FormBorderStyle.FixedSingle,StartPosition=FormStartPosition.CenterScreen,KeyPreview=true};
 var pad=Place(f,new Pad(),16,58,512,384);
 f.Paint+=(s,e)=>e.Graphics.DrawRectangle(Pens.LightGray,15,57,513,385);
 var sample=Place(f,new Panel{BackColor=inks[1],BorderStyle=BorderStyle.FixedSingle},16,15,32,28);

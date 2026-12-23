@@ -43,7 +43,7 @@ static string Clean(string s,int max){return new string(s.Where(c=>!char.IsContr
 static string Row(Peer p){return string.Join("\t",p.id,p.name,p.state,p.seq,p.msg)+"\t"+p.toss+"~"+(p.allow?"1":"0")+"."+p.sprite+"."+p.target+"."+Encode(p.greet)+"."+p.effect+"."+(p.stack?"1":"0")+"."+p.request+"."+p.support;}
 void Read(string s,IPEndPoint ep){var a=s.Split('\t');if((a.Length!=5&&a.Length!=6)||a[0]==id||a[0].Length!=32)return;
 Peer p;if(!members.TryGetValue(a[0],out p)){if(members.Count>=12)return;members[a[0]]=p=new Peer{id=a[0]};}
-p.name=Clean(a[1],15);p.state=Clean(a[2],30);p.seq=Clean(a[3],32);p.msg=Clean(a[4],80);p.seen=DateTime.Now;p.ep=ep;
+p.name=Clean(a[1],15);p.state=Clean(a[2],30);p.seq=Clean(a[3],32);p.msg=Clean(a[4],512);p.seen=DateTime.Now;p.ep=ep;
 p.stack=false;p.request=p.support="";p.effect=0;p.toss="";p.allow=false;p.sprite="";p.target="";p.greet="";
 if(a.Length==6){var t=a[5].Split('~');p.toss=Clean(t[0],110);
 if(t.Length>1){var x=t[1].Split('.');p.allow=x[0]=="1";
@@ -63,7 +63,7 @@ bool SpriteDue(DateTime now){
 if(mySprite==""||members.Count<2)return false;
 bool due=spriteDirty||members.Count>spriteMembers||(now-spriteSent).TotalSeconds>60;
 spriteMembers=members.Count;if(due){spriteDirty=false;spriteSent=now;}return due;}
-DateTime expires;public void Chat(string s){expires=DateTime.Now.AddSeconds(3);message=Clean(s,80);seq=Guid.NewGuid().ToString("N");}
+DateTime expires;public void Chat(string s){expires=DateTime.Now.AddSeconds(3);message=Clean(s,512);seq=Guid.NewGuid().ToString("N");}
 public void Pulse(string nick,string state){
 var now=DateTime.Now;if(now>expires){seq="";message="";}
 bool tossing=now<tossExpiry;

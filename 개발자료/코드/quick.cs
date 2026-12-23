@@ -17,7 +17,7 @@ if(ok&&!noTracking)SendMessage(quickText.Handle,0x1501,(IntPtr)1,"그룹에 메�
 void QuickSubmit(){
 if(group==null){quick.Hide();Settings(0);return;}
 string msg=quickText.Text.Trim();if(msg.Length==0)return;
-group.Chat(msg);quickText.Clear();Network();quickText.Focus();}
+if(!CheckChatLength(quick,msg))return;group.Chat(msg);quickText.Clear();Network();quickText.Focus();}
 Point SafePoint(Point pos){
 var a=Screen.FromPoint(pos).WorkingArea;
 return new Point(Math.Max(a.Left,Math.Min(a.Right-quick.Width,pos.X)),Math.Max(a.Top,Math.Min(a.Bottom-quick.Height,pos.Y)));}
@@ -25,7 +25,7 @@ void RememberQuick(){try{File.WriteAllLines(Path.Combine(root,"quick.pos"),new[]
 void Quick(){
 if(quick!=null&&!quick.IsDisposed&&quick.Visible){quick.Hide();return;}
 if(quick==null||quick.IsDisposed){
-quick=new ToolForm{Text="아갤 뭐해 · 채팅창",Icon=Icon,TopMost=true,ShowInTaskbar=false,FormBorderStyle=FormBorderStyle.None,BackColor=Color.White,Font=Font,StartPosition=FormStartPosition.Manual,ClientSize=new Size(432,48),KeyPreview=true};
+quick=new ToolForm{Text="니미하이 · 채팅창",Icon=Icon,TopMost=true,ShowInTaskbar=false,FormBorderStyle=FormBorderStyle.None,BackColor=Color.White,Font=Font,StartPosition=FormStartPosition.Manual,ClientSize=new Size(432,48),KeyPreview=true};
 using(var path=new GraphicsPath()){path.AddArc(0,0,32,32,180,90);path.AddArc(400,0,32,32,270,90);path.AddArc(400,16,32,32,0,90);path.AddArc(0,16,32,32,90,90);path.CloseFigure();quick.Region=new Region(path);}
 quick.Paint+=(s,e)=>{var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
 using(var pen=new Pen(Color.FromArgb(171,177,187),2)){
@@ -37,7 +37,7 @@ foreach(Control c in new Control[]{grip,quick}){
 c.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Left){slide=true;offset=quick.PointToClient(Cursor.Position);}};
 c.MouseMove+=(s,e)=>{if(slide&&e.Button==MouseButtons.Left)quick.Location=SafePoint(new Point(Cursor.Position.X-offset.X,Cursor.Position.Y-offset.Y));};
 c.MouseUp+=delegate{slide=false;RememberQuick();};}
-quickText=Place(quick,new TextBox{BorderStyle=BorderStyle.None,Font=new Font(Face,11),MaxLength=80},71,12,159,25);
+quickText=Place(quick,new TextBox{BorderStyle=BorderStyle.None,Font=new Font(Face,11),MaxLength=512},71,12,159,25);
 quickText.Top=(48-quickText.Height)/2;
 StickerButton(quick,234,7);MoreChat(quick,296,7,34);
 quickSend=Place(quick,new Button{Text="전송"},331,7,55,34);

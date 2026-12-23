@@ -125,7 +125,7 @@ string who=string.IsNullOrWhiteSpace(p.name)?"익명":p.name.Trim();
 int sticker=preview||drawing!=null?-1:StickerIndex(p);string text=drawing==null&&sticker<0?p.msg:"";
 var flags=TextFormatFlags.NoPrefix|TextFormatFlags.WordBreak|TextFormatFlags.TextBoxControl;
 var dim=TextRenderer.MeasureText(text,win.face,new Size(260,1000),flags);
-if(sticker>=0){dim=new Size(136,136);if(MovingSticker(sticker))win.end=Math.Max(win.end,watch.ElapsedMilliseconds+5000);}
+if(sticker>=0){dim=new Size(136,136);}
 if(drawing!=null)dim=new Size(128,96);
 var titleSize=TextRenderer.MeasureText(who,win.badge);
 int top=Math.Max(19,titleSize.Height+5);
@@ -138,12 +138,19 @@ badge.SetBounds((width-tagWidth)/2,7,tagWidth,top);
 var l=new Label{Text=text,UseMnemonic=false,TextAlign=ContentAlignment.MiddleCenter,Font=win.face,BackColor=palette[0],ForeColor=palette[2]};
 l.SetBounds(8,top+10,width-16,height-top-15-(kind==3?9:0));
 if(drawing!=null){var copy=(Bitmap)drawing.Clone();l.Image=copy;l.Disposed+=delegate{copy.Dispose();};}
-if(sticker<0)win.Controls.Add(l);else{l.Dispose();StickerPicture(win,sticker,(width-136)/2,top+10,136);}
+if(sticker<0)win.Controls.Add(l);else{l.Dispose();var pic=StickerPicture(win,sticker,(width-136)/2,top+10,136);
+if(MovingSticker(sticker))win.end=watch.ElapsedMilliseconds+BubbleDuration(pic.Image,seconds);}
 win.Controls.Add(badge);
 using(var outline=Outline(width+1,height+1,kind))win.Region=new Region(outline);
 win.Paint+=(sender,paint)=>{using(var pen=new Pen(border))using(var path=Outline(width,height,kind))paint.Graphics.DrawPath(pen,path);};
 pops[p.id]=win;UpdatePops();
 }
+static int BubbleDuration(Image image,int duration){
+int ms=0;
+try{var data=image.GetPropertyItem(0x5100).Value;int count=image.GetFrameCount(System.Drawing.Imaging.FrameDimension.Time);if(data.Length<count*4)ms=count*100;else
+for(int i=0;i+3<data.Length;i+=4)ms+=Math.Max(50,Math.Min(1000,(BitConverter.ToInt32(data,i)+4)/5*50));}
+catch(ArgumentException){ms=image.GetFrameCount(System.Drawing.Imaging.FrameDimension.Time)*100;}
+return Math.Max(duration*1000,Math.Max(8000,ms+700));}
 void UpdatePops(){
 if(pops.Count==0)return;
 if(!desk.Visible){ClearPops();return;}
@@ -259,15 +266,15 @@ var code=Place(g,new TextBox{MaxLength=160},22,110,408,30);
 Btn(g,"초대 코드로 참여",441,105,166,()=>{if(group!=null){MessageBox.Show("현재 그룹을 먼저 나가 주세요.");return;}try{if(code.Text.Trim().StartsWith("AG1-")){connection.SelectedIndex=0;group=Party.Internet("",code.Text);}else if(code.Text.Contains("#"))group=new Party("",code.Text,null);else throw new FormatException();}catch{MessageBox.Show("친구가 복사한 초대 코드를 끝까지 붙여넣어 주세요.");return;}connection.Enabled=false;StopNear();code.Clear();Network();});
 Func<bool> owner=()=>{if(group!=null&&group.host)return true;MessageBox.Show("방장만 사용할 수 있어요.");return false;};
 Btn(g,"코드 복사",22,151,127,()=>{if(owner()){Clipboard.SetText(group.code);hint.Text="복사했어요. 초대 코드는 신뢰하는 친구에게만 전달하세요.";}});
-Btn(g,"코드 재발급",158,151,140,()=>{if(owner()&&MessageBox.Show("기존 연결이 종료됩니다. 재발급할까요?","아갤 뭐해",MessageBoxButtons.YesNo)==DialogResult.Yes)create();});
+Btn(g,"코드 재발급",158,151,140,()=>{if(owner()&&MessageBox.Show("기존 연결이 종료됩니다. 재발급할까요?","니미하이",MessageBoxButtons.YesNo)==DialogResult.Yes)create();});
 Btn(g,"이름 변경",307,151,126,()=>{if(owner()&&title.Text.Trim()!=""){group.name=title.Text.Trim();RememberGroup();}});
-Btn(g,"그룹 나가기",442,151,165,()=>{if((group!=null||File.Exists(GroupFile))&&MessageBox.Show(group!=null&&group.host?"그룹을 종료하고 저장한 연결도 지울까요?":"저장된 그룹에서 나갈까요? 다음에는 초대 코드가 필요해요.","아갤 뭐해",MessageBoxButtons.YesNo)==DialogResult.Yes)ForgetGroup();});
+Btn(g,"그룹 나가기",442,151,165,()=>{if((group!=null||File.Exists(GroupFile))&&MessageBox.Show(group!=null&&group.host?"그룹을 종료하고 저장한 연결도 지울까요?":"저장된 그룹에서 나갈까요? 다음에는 초대 코드가 필요해요.","니미하이",MessageBoxButtons.YesNo)==DialogResult.Yes)ForgetGroup();});
 hint=L(g,"그룹 이름을 입력한 뒤 만들기를 누르세요. 친구는 코드만 입력하면 돼요.",194);hint.Height=26;
 choices=Place(g,new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},22,227,293,28);
 Btn(g,"그룹 찾기",323,222,123,SearchRooms);
 Btn(g,"참여 요청 / 승인",453,222,154,()=>{if(near==null||choices.SelectedIndex<0){MessageBox.Show("그룹을 검색하거나 친구의 참여 요청을 기다려 주세요.");return;}
 if(group!=null&&group.host){if(group.members.Count>=12){MessageBox.Show("정원이 찼어요.");return;}
-if(MessageBox.Show(choices.Text+" 님의 입장을 승인할까요?","아갤 뭐해",MessageBoxButtons.YesNo)==DialogResult.Yes)near.Accept(choices.Text,group.code);else near.requests.Remove(choices.Text);}
+if(MessageBox.Show(choices.Text+" 님의 입장을 승인할까요?","니미하이",MessageBoxButtons.YesNo)==DialogResult.Yes)near.Accept(choices.Text,group.code);else near.requests.Remove(choices.Text);}
 else{near.Ask(choices.Text,nick.Text);hint.Text="요청 완료 · 방장이 승인하면 자동으로 연결됩니다.";}});
 var guide=Place(g,new Label{Text="인터넷 연결   ·   공개 중계 서버(EMQX) 사용   /   대화·상태 암호화",BackColor=Color.White},22,222,600,36);
 guide.BringToFront();
@@ -305,7 +312,7 @@ var gen=Page("  일반 · 정보  ");
 
 var autostart=Check(gen,"Windows 로그인 시 자동 실행",20,StartupEnabled(),SetStartup);
 autostart.Enabled=Profile==""&&!basic;
-L(gen,"아갤 뭐해   "+Version+"    /    한국어\n그룹 대화는 메모리에만 보관하며 그룹을 나가면 지워집니다.",100);
+L(gen,"니미하이   "+Version+"    /    한국어\n그룹 대화는 메모리에만 보관하며 그룹을 나가면 지워집니다.",100);
 Btn(gen,"대화 기록 지우기",22,181,210,ClearChat);
 Btn(gen,"진단 정보 저장",245,181,210,()=>{using(var f=new SaveFileDialog{FileName="Agyael.txt"})if(f.ShowDialog()==DialogResult.OK)File.WriteAllText(f.FileName,Version+"\r\n"+Environment.OSVersion+"\r\nScreens="+Screen.AllScreens.Length+"\r\nHotkey errors="+notice);});
 L(gen,"계정 전환은 런처의 Google 버튼에서 할 수 있어요.\n프로필과 캐릭터는 이 PC에 저장됩니다.",260);

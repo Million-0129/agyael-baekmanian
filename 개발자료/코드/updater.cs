@@ -68,8 +68,9 @@ if(!justUpdated)return;justUpdated=false;
 var file=Path.Combine(root,"update-completed.txt");
 try{Directory.CreateDirectory(root);if(File.Exists(file)&&File.ReadAllText(file).Trim()==Version)return;
 File.WriteAllText(file,Version);}catch(Exception ex){Report(ex);}
-MessageBox.Show(this,"아갤 뭐해 "+Version+" 업데이트 완료"+UpdateSummary(Version),"이번 버전에서 달라진 점");}
+MessageBox.Show(this,"니미하이 "+Version+" 업데이트 완료"+UpdateSummary(Version),"이번 버전에서 달라진 점");}
 static string UpdateSummary(string version){
+if(version=="1.20")return "\n\n• 이름이 니미하이로 바뀌었어요.\n• 내 입장과 친구의 새 입장 연출을 표시해요.\n• 채팅 내역에서 링크를 확인하고 Chrome으로 열 수 있어요.\n• 움직이는 스티커의 말풍선 표시 시간을 늘렸어요.";
 if(version=="1.19")return "\n\n• 캐릭터 바깥의 투명 여백을 자동으로 제외해요.\n• 쌓인 캐릭터의 말풍선을 머리 위에 순서대로 표시해요.\n• 캐릭터 우클릭으로 방향키 이동을 시작해요.\n• 그림 우클릭 저장과 더보기 메뉴의 대화 범위 캡처를 추가했어요.";
 if(version=="1.18")return "\n\n• 일반 스티커 7종 추가 · 침묵, 어서와, 축하, 나가자, 갸웃, 기뻐, 힘내\n• 스티커를 꾹 눌러 옮기면 순서가 저장돼요\n• 스티커 선택창을 한 줄 5개로 정리하고 GIF 배지 추가\n• 채팅 내역 움짤 깜빡임 개선\n• ";
 return "";}
@@ -113,13 +114,13 @@ if(versionLabel!=null){versionLabel.Text="업데이트 "+r.version+" ›";versio
 if(manual){if(announced!=r.version)MarkUpdate(r.version);ApplyUpdate();return;}
 if(announced==r.version)return;
 ShowUpdateNote(r.version);
-if(tray!=null)try{tray.ShowBalloonTip(8000,"아갤 뭐해 "+r.version+" 업데이트","눌러서 업데이트를 확인하세요. 런처 오른쪽 아래에서도 열 수 있어요.",ToolTipIcon.Info);}catch(Exception ex){Report(ex);}
+if(tray!=null)try{tray.ShowBalloonTip(8000,"니미하이 "+r.version+" 업데이트","눌러서 업데이트를 확인하세요. 런처 오른쪽 아래에서도 열 수 있어요.",ToolTipIcon.Info);}catch(Exception ex){Report(ex);}
 if(tray!=null||updateNote!=null||Visible)MarkUpdate(r.version);}
 
 void UpdateLater(){DismissUpdate();MessageBox.Show("런처 오른쪽 아래의 버전 표시를 클릭하면 나중에 업데이트할 수 있어요.","업데이트 보류");}
 bool ConfirmUpdate(){
-using(var f=new Form{Text="아갤 뭐해 업데이트",Icon=Icon,Font=Font,BackColor=Color.White,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(440,208)}){
-var message=new Label{AutoSize=true,MaximumSize=new Size(398,0),Location=new Point(20,18),Text="아갤 뭐해 "+Version+" → "+newer.version+"\n\n업데이트하면 현재 채팅 내역과 그림이 사라집니다.\n필요한 내용은 먼저 저장해 주세요.\n앱이 다시 시작되면 그룹에 자동으로 연결됩니다."};
+using(var f=new Form{Text="니미하이 업데이트",Icon=Icon,Font=Font,BackColor=Color.White,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,StartPosition=FormStartPosition.CenterScreen,ClientSize=new Size(440,208)}){
+var message=new Label{AutoSize=true,MaximumSize=new Size(398,0),Location=new Point(20,18),Text="니미하이 "+Version+" → "+newer.version+"\n\n업데이트하면 현재 채팅 내역과 그림이 사라집니다.\n필요한 내용은 먼저 저장해 주세요.\n앱이 다시 시작되면 그룹에 자동으로 연결됩니다."};
 f.Controls.Add(message);
 int y=Math.Max(150,message.Bottom+16);f.ClientSize=new Size(440,y+54);
 Place(f,new Button{Text="업데이트",DialogResult=DialogResult.OK},186,y,110,36);
@@ -150,8 +151,8 @@ catch(Exception e){error=e.Message;}
 try{BeginInvoke((Action)delegate{
 updating=false;
 if(error!=null){if(versionLabel!=null)versionLabel.Text="업데이트 "+r.version+" ›";
-if(error.StartsWith("이 폴더")){MessageBox.Show(error,"아갤 뭐해 업데이트");try{Process.Start(r.page);}catch{}}
-else MessageBox.Show("업데이트하지 못했어요.\n"+error,"아갤 뭐해 업데이트");return;}
+if(error.StartsWith("이 폴더")){MessageBox.Show(error,"니미하이 업데이트");try{Process.Start(r.page);}catch{}}
+else MessageBox.Show("업데이트하지 못했어요.\n"+error,"니미하이 업데이트");return;}
 var args=Environment.GetCommandLineArgs().Skip(1).Where(a=>a!="--updated").Select(a=>"\""+a.Replace("\"","")+"\"").ToList();args.Add("--updated");
 SaveSettings();try{Process.Start(new ProcessStartInfo(path,string.Join(" ",args)){WorkingDirectory=Application.StartupPath,UseShellExecute=false});}catch(Exception e){MessageBox.Show("새 버전을 실행하지 못했어요. 직접 다시 실행해 주세요.\n"+e.Message);}
 Quit();});}catch{}

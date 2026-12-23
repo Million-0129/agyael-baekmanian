@@ -31,7 +31,9 @@ if(processed.Count>0)foreach(var k in processed.Keys.Where(k=>!members.ContainsK
 if(below.Count>0)foreach(var k in below.Keys.ToArray())if(below.ContainsKey(k)&&(!Stackable(k)||!Stackable(below[k])))Unseat(k);
 foreach(var p in members.Values)HandleOrder(p.id,p.id==id?(DateTime.UtcNow<validUntil?order:""):p.request);
 foreach(var p in members.Values){string lower;p.request="";p.support=below.TryGetValue(p.id,out lower)?lower:"";}}
+public HashSet<string> firstRoster;
 void Snapshot(IEnumerable<string> rows){
+if(firstRoster==null&&members.Count>1)firstRoster=new HashSet<string>(members.Keys);
 below.Clear();
 foreach(string row in rows){
 var col=row.Split('\t');if(col.Length!=6||!Stackable(col[0]))continue;

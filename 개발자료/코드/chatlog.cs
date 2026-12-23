@@ -9,7 +9,7 @@ using System.Windows.Forms;
 // 1.01 · 채팅 내역 창
 // 대화는 메모리에만 최근 200개 보관한다. 창은 닫으면 바로 해제된다.
 partial class Oshi{
-class ChatLine{public int sticker=-1;public Bitmap drawing;public string id,name,msg;public DateTime time;public bool mine,system;}
+class ChatLine{public string[] links;public Rectangle linkBox;public int sticker=-1;public Bitmap drawing;public string id,name,msg;public DateTime time;public bool mine,system;}
 bool chatAvatars=true;
 [DllImport("user32.dll")]static extern bool ReleaseCapture();
 [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr h,int m,IntPtr w,IntPtr l);
@@ -19,7 +19,7 @@ readonly List<ChatLine> chatLines=new List<ChatLine>();
 Form chatWin;ListBox chatList;Label chatHead;TextBox chatInput;
 void LimitChat(){if(chatLines.Count<=200)return;var old=chatLines[0];chatLines.RemoveAt(0);if(old.drawing!=null){old.drawing.Dispose();old.drawing=null;}}
 void AddChat(string id,string name,string msg,bool mine,Bitmap drawing=null,int sticker=-1){
-var line=new ChatLine{sticker=sticker,drawing=drawing,id=id,name=string.IsNullOrWhiteSpace(name)?"익명":name.Trim(),msg=msg,time=DateTime.Now,mine=mine};
+var line=new ChatLine{links=sticker<0&&drawing==null?ChatLinks(msg):null,sticker=sticker,drawing=drawing,id=id,name=string.IsNullOrWhiteSpace(name)?"익명":name.Trim(),msg=msg,time=DateTime.Now,mine=mine};
 chatLines.Add(line);LimitChat();
 if(chatList!=null&&!chatList.IsDisposed){chatList.BeginUpdate();chatList.Items.Add(line);while(chatList.Items.Count>200)chatList.Items.RemoveAt(0);chatList.EndUpdate();if(!selectingChat)chatList.TopIndex=chatList.Items.Count-1;}}
 // 입장·퇴장 같은 안내 줄: 가운데 회색 글씨
@@ -37,7 +37,7 @@ list.TopIndex=top;});}
 void ChatWindow(){
 if(chatWin!=null&&!chatWin.IsDisposed){if(chatWin.Visible&&Form.ActiveForm==chatWin){chatWin.Close();return;}if(chatWin.WindowState==FormWindowState.Minimized)chatWin.WindowState=FormWindowState.Normal;chatWin.Show();chatWin.Activate();chatInput.Focus();LatestChat();return;}
 var bubbleFont=new Font(Face,10);var small=new Font(Face,8.5f);
-chatWin=new Form{Text="아갤 뭐해 · 채팅 내역",Icon=Icon,ClientSize=new Size(380,540),StartPosition=FormStartPosition.Manual,Font=Font,BackColor=Color.White,FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=true,Opacity=0.92,KeyPreview=true};
+chatWin=new Form{Text="니미하이 · 채팅 내역",Icon=Icon,ClientSize=new Size(380,540),StartPosition=FormStartPosition.Manual,Font=Font,BackColor=Color.White,FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=true,Opacity=0.92,KeyPreview=true};
 var area=Screen.FromControl(desk).WorkingArea;var at=new Point(area.Left+(area.Width-380)/2,area.Top+(area.Height-540)/2);
 try{var xy=File.ReadAllLines(Path.Combine(root,"chat.pos"));at=new Point(int.Parse(xy[0]),int.Parse(xy[1]));}catch{}
 var screenArea=Screen.FromPoint(at).WorkingArea;chatWin.Location=new Point(Math.Max(screenArea.Left,Math.Min(screenArea.Right-380,at.X)),Math.Max(screenArea.Top,Math.Min(screenArea.Bottom-540,at.Y)));
@@ -74,16 +74,18 @@ g.SmoothingMode=SmoothingMode.AntiAlias;
 using(var path=Rounded(new Rectangle(x,y,w,h),14))using(var fill=new SolidBrush(l.mine?palette[3]:Color.White))using(var pen=new Pen(palette[1])){g.FillPath(fill,path);g.DrawPath(pen,path);}
 if(l.sticker>=0){var bounds=new Rectangle(x+8,y+8,96,96);if(!snapshot&&MovingSticker(l.sticker)){int k=l.sticker;if(historyGif[k]==null)historyGif[k]=new HistoryGif(chatList,chatWin,k,this);historyGif[k].Draw(g,bounds);}else PaintSticker(g,l.sticker,bounds);return;}
 if(l.drawing!=null){DrawPixels(g,l.drawing,new Rectangle(x+8,y+8,128,96));return;}
-TextRenderer.DrawText(g,l.msg,bubbleFont,new Rectangle(x+10,y+6,w-20,h-10),l.mine?palette[4]:palette[2],flags);};
+if(!snapshot&&l.links!=null)l.linkBox=new Rectangle(x,22,w,h);
+TextRenderer.DrawText(g,l.msg,bubbleFont,new Rectangle(x+10,y+6,w-20,h-10),l.links!=null?Color.FromArgb(16,100,184):l.mine?palette[4]:palette[2],flags|TextFormatFlags.EndEllipsis);};
 chatList.DrawItem+=(s,e)=>{if(e.Index<0||e.Index>=chatList.Items.Count)return;
 var line=(ChatLine)chatList.Items[e.Index];paintChat(e.Graphics,e.Bounds,line,false);
 if(selectingChat&&line==captureStart)using(var pen=new Pen(Color.SeaGreen,2))e.Graphics.DrawRectangle(pen,e.Bounds.Left+1,e.Bounds.Top+1,e.Bounds.Width-3,e.Bounds.Height-3);};
+chatList.MouseMove+=(s,e)=>{if(!selectingChat)chatList.Cursor=LinkAt(e.Location)!=null?Cursors.Hand:Cursors.Default;};
 chatList.MouseUp+=ChatPick;
 chatList.MouseDoubleClick+=(s,e)=>{if(selectingChat||e.Button!=MouseButtons.Left)return;int i=chatList.IndexFromPoint(e.Location);if(i<0||i>=chatList.Items.Count)return;var l=(ChatLine)chatList.Items[i];if(l.sticker>=0)StickerView(chatWin,l.sticker);else if(l.drawing!=null)EnlargeDrawing(l.drawing);};
 StickerButton(chatWin,206,493);MoreChat(chatWin,269,493,36);
-chatInput=new TextBox{Bounds=new Rectangle(14,496,186,30),MaxLength=80};
+chatInput=new TextBox{Bounds=new Rectangle(14,496,186,30),MaxLength=512};
 var send=new Button{Text="전송",Bounds=new Rectangle(309,492,57,36),FlatStyle=FlatStyle.Flat,BackColor=Color.White,Cursor=Cursors.Hand};send.FlatAppearance.BorderColor=Color.FromArgb(212,215,221);
-Action submit=delegate{if(group==null){MessageBox.Show(chatWin,"먼저 그룹에 참여하세요.");return;}var t=chatInput.Text.Trim();if(t=="")return;group.Chat(t);chatInput.Clear();Network();chatInput.Focus();};
+Action submit=delegate{if(group==null){MessageBox.Show(chatWin,"먼저 그룹에 참여하세요.");return;}var t=chatInput.Text.Trim();if(t=="")return;if(!CheckChatLength(chatWin,t))return;group.Chat(t);chatInput.Clear();Network();chatInput.Focus();};
 send.Click+=delegate{submit();};chatInput.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;submit();}};
 chatWin.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;if(selectingChat)EndRange();else chatWin.Close();}};
 chatWin.Controls.AddRange(new Control[]{head,chatList,chatInput,send});

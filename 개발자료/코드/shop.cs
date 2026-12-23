@@ -73,7 +73,7 @@ if(!moved||!desk.Visible||held||drag||flight!=null)return;
 walkLeft-=dt;if(walkLeft>0)return;walkLeft=rng.Next(300,901)*1000;Award(10*rng.Next(1,6),"산책 발견");}
 void OpenShop(){
 if(!walletReady){MessageBox.Show("스티커 기록을 읽을 수 없어요. 앱을 다시 실행해 주세요.");return;}
-using(var f=new Form{Text="아갤 뭐해  ·  칭찬스티커 상점",Font=Font,Icon=Icon,BackColor=Color.White,ForeColor=ForeColor,ClientSize=new Size(640,558),FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,MinimizeBox=false}){
+using(var f=new Form{Text="니미하이  ·  칭찬스티커 상점",Font=Font,Icon=Icon,BackColor=Color.White,ForeColor=ForeColor,ClientSize=new Size(640,558),FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,MinimizeBox=false}){
 var tabs=new Button[3];var sections=new Panel[3];
 for(int j=0;j<3;j++){int page=j;sections[j]=Place(f,new Panel{Visible=j==0,BackColor=Color.White},0,76,640,368);
 tabs[j]=Place(f,new Button{Text=new[]{"입장 연출","일반 스티커","움직이는 스티커"}[j],FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand},24+200*j,10,192,37);

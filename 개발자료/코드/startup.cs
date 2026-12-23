@@ -43,7 +43,7 @@ try{Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException)
 Application.ThreadException+=(s,e)=>{if(!basic){basic=true;noTracking=true;MessageBox.Show("일부 기능을 중지했어요. 오류 기록\n"+Report(e.Exception));}else Report(e.Exception);};
 if(!basic){try{PreparePacks();}catch(Exception e){Report(e);}LoadFont();}Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
 Oshi app;try{app=new Oshi();}catch(Exception ex){Report(ex);if(basic)throw;basic=noTracking=true;app=new Oshi();}
-Application.Run(app);}catch(Exception ex){MessageBox.Show("아갤 뭐해 시작 오류\n"+ex.Message+"\n"+Report(ex));}}
+Application.Run(app);}catch(Exception ex){MessageBox.Show("니미하이 시작 오류\n"+ex.Message+"\n"+Report(ex));}}
 static string packPath=Path.Combine(Application.StartupPath,"캐릭터");
 static string PackRoot{get{return packPath;}}
 static void WriteDefault(string folder,string name,string resource){

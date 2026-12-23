@@ -15,27 +15,24 @@ partial class Oshi{
 bool bossIntro=true;
 
 // ── 입장·퇴장 감지 ─────────────────────────────────
-// 내가 방에 들어가며 처음 받은 명단(그리고 참여자 쪽에서 시작 후 8초 안에 보인 사람)은 '원래 있던 사람'으로 보고 연출하지 않는다.
-// 나갔다가 2분 안에 다시 붙은 사람(인터넷 끊김 등)도 연출하지 않는다.
-Party entryGroup;DateTime entryQuietUntil;bool entryBaselined;
+// 참여자는 방장의 최초 명단만 기존 멤버로 처리한다.
+Party entryGroup;bool entryBaselined;
 readonly Dictionary<string,string> present=new Dictionary<string,string>();
-readonly Dictionary<string,DateTime> leftAt=new Dictionary<string,DateTime>();
 void Entrances(){
-var now=DateTime.Now;
-if(group!=entryGroup){entryGroup=group;present.Clear();leftAt.Clear();entryQuietUntil=now.AddSeconds(8);entryBaselined=false;
-if(group!=null)AddNotice("\u300C"+group.name+"\u300D "+(group.host?"방을 열었어요":"방에 들어왔어요"));}
+if(group!=entryGroup){entryGroup=group;present.Clear();entryBaselined=false;
+if(group!=null)AddNotice("「"+group.name+"」 "+(group.host?"방을 열었어요":"방에 들어왔어요"));}
 if(group==null)return;
-// 참여하는 쪽은 방장에게서 명단을 한꺼번에 받는다: 처음 받은 명단은 원래 있던 사람들 (방장은 해당 없음)
-if(!entryBaselined&&!group.host&&group.members.Count>=2){entryBaselined=true;var t=now.AddSeconds(3);if(t>entryQuietUntil)entryQuietUntil=t;}
+Party.Peer me;
+if(!entryBaselined){
+if(!group.members.TryGetValue(group.id,out me)||(!group.host&&group.firstRoster==null))return;
+entryBaselined=true;
+if(!group.host)foreach(var id in group.firstRoster){Party.Peer old;if(id!=group.id&&group.members.TryGetValue(id,out old))present[id]=old.name;}
+if(!quiet&&bossIntro&&!FullscreenApp())QueueBoss(OneGreeting(me.greet,rng),me.name,me.effect,me.id,false);}
 foreach(var p in group.members.Values.ToArray()){
 if(p.id==group.id)continue;
-bool known=present.ContainsKey(p.id);present[p.id]=p.name;if(known)continue;
-DateTime gone;bool back=leftAt.TryGetValue(p.id,out gone)&&(now-gone).TotalMinutes<2;leftAt.Remove(p.id);
-if((!group.host&&now<entryQuietUntil)||back)continue;
-Entered(p);}
+bool known=present.ContainsKey(p.id);present[p.id]=p.name;if(!known)Entered(p);}
 foreach(var id in present.Keys.Where(k=>!group.members.ContainsKey(k)).ToArray()){
-var who=present[id];present.Remove(id);leftAt[id]=now;
-if(leftAt.Count>32)foreach(var k in leftAt.Where(x=>(now-x.Value).TotalMinutes>2).Select(x=>x.Key).ToArray())leftAt.Remove(k);
+var who=present[id];present.Remove(id);
 AddNotice((string.IsNullOrWhiteSpace(who)?"익명":who.Trim())+" 님이 나갔어요");}}
 
 static string OneGreeting(string all,Random r){var a=(all??"").Split('|').Select(x=>x.Trim()).Where(x=>x!="").ToArray();return a.Length==0?"":a[r.Next(a.Length)];}
@@ -80,11 +77,11 @@ BossBanner boss;Timer bossTimer;double bossStart;
 const double BossLength=5.2;
 void StopBanners(){bossQueue.Clear();if(bossTimer!=null)bossTimer.Stop();if(boss!=null)boss.Dispose();boss=null;}
 void QueueBoss(string greet,string who,int effect,string peer,bool demo){
-if(bossQueue.Count>=3)return;
+if(bossQueue.Count>=12)return;
 bossQueue.Enqueue(new[]{greet,string.IsNullOrWhiteSpace(who)?"익명":who,effect.ToString(),peer,demo?"1":"0"});
 if(boss==null)NextBoss();}
 void Portrait(){
-Form f;Image im=boss.demo?photo:friends.TryGetValue(boss.peer,out f)?((FriendWindow)f).idle:cat;
+Form f;Image im=(boss.demo||(group!=null&&boss.peer==group.id))?photo:friends.TryGetValue(boss.peer,out f)?((FriendWindow)f).idle:cat;
 if(im==null||boss.source==im)return;
 var copy=(Image)im.Clone();if(boss.portrait!=null)boss.portrait.Dispose();boss.portrait=copy;boss.source=im;}
 static string SerifFace(){using(var fonts=new InstalledFontCollection()){
@@ -99,17 +96,19 @@ Bounds=new Rectangle(a.Left,a.Top+(int)(a.Height*0.40)-h/2,a.Width,h),
 big=greet!=""?"“"+greet+"”":who,line=greet!=""?who+" 님이 들어왔다":"님이 들어왔다",
 bigFont=new Font(serif,h*0.27f,FontStyle.Regular,GraphicsUnit.Pixel),lineFont=new Font(serif,Math.Max(13,h*0.095f),FontStyle.Regular,GraphicsUnit.Pixel)};
 boss.demo=item[4]=="1";boss.effect=fx;boss.peer=item[3];
-boss.MouseDown+=delegate{StopBanners();};if(fx>0){boss.art=BannerAssets.Load(fx);
+boss.MouseDown+=delegate{DismissBanner();};if(fx>0){boss.art=BannerAssets.Load(fx);
 boss.big=who;if(fx>=11)EntranceArt.StampArena(boss.art,fx-11,who);boss.line=greet==""?"들어왔어요!":greet;if(fx<=9)boss.stage=EntranceArt.Stage(boss.ClientSize,fx,who,boss.line);if(fx!=7&&fx!=8)Portrait();}
 bannerButtons=Control.MouseButtons;boss.Show();BossSound(fx);
 bossStart=watch.Elapsed.TotalSeconds;
 if(bossTimer==null){bossTimer=new Timer{Interval=16};bossTimer.Tick+=delegate{BossStep();};FormClosing+=delegate{bossTimer.Dispose();if(boss!=null)boss.Dispose();};}
 bossTimer.Interval=33;bossTimer.Start();}
 MouseButtons bannerButtons;
+void DismissBanner(){
+if(bossTimer!=null)bossTimer.Stop();if(boss!=null)boss.Dispose();boss=null;NextBoss();}
 void BossStep(){
 if(boss==null||boss.IsDisposed){bossTimer.Stop();boss=null;NextBoss();return;}
 var buttons=Control.MouseButtons;
-if((buttons&~bannerButtons)!=0&&!boss.Bounds.Contains(Cursor.Position)){StopBanners();return;}
+if((buttons&~bannerButtons)!=0&&!boss.Bounds.Contains(Cursor.Position)){DismissBanner();return;}
 bannerButtons=buttons;
 double e=watch.Elapsed.TotalSeconds-bossStart;
 if(!boss.demo&&(quiet||!bossIntro||FullscreenApp())){StopBanners();return;}
@@ -146,6 +145,7 @@ try{boss.sound.Play();}catch(Exception ex){Report(ex);}}}
 [DllImport("user32.dll",EntryPoint="GetClassNameW",CharSet=CharSet.Unicode)]static extern int BossClassName(IntPtr h,System.Text.StringBuilder s,int n);
 static readonly uint ownPid=OwnPid();static uint OwnPid(){using(var p=System.Diagnostics.Process.GetCurrentProcess())return (uint)p.Id;}
 bool FullscreenApp(){
+if(Environment.OSVersion.Platform!=PlatformID.Win32NT)return false;
 var h=GetForegroundWindow();if(h==IntPtr.Zero)return false;
 uint pid;GetWindowThreadProcessId(h,out pid);if(pid==ownPid)return false;
 var c=new System.Text.StringBuilder(64);BossClassName(h,c,64);var cls=c.ToString();if(cls=="Progman"||cls=="WorkerW"||cls=="Shell_TrayWnd")return false;

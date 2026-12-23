@@ -12,9 +12,9 @@ using System.Collections.Specialized;
 using System.Threading.Tasks;
 using System.Diagnostics;
 using System.Collections.Generic;
-[assembly:System.Reflection.AssemblyTitle("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyProduct("아갤 뭐해")]
-[assembly:System.Reflection.AssemblyVersion("1.0.19.0")]
+[assembly:System.Reflection.AssemblyTitle("니미하이")]
+[assembly:System.Reflection.AssemblyProduct("니미하이")]
+[assembly:System.Reflection.AssemblyVersion("1.0.20.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -68,7 +68,7 @@ if(tray!=null){tray.Visible=false;tray.Dispose();}base.OnFormClosing(e);}
 void TrayStart(){
 if(Environment.OSVersion.Platform!=PlatformID.Win32NT)return;
 try{var m=new ContextMenuStrip{Font=Font};m.Items.Add("런처 열기",null,(s,e)=>OpenHome());m.Items.Add("방만들기/참여하기",null,(s,e)=>Settings(0));m.Items.Add("캐릭터 표시 전환",null,(s,e)=>ToggleDesk());m.Items.Add("종료",null,(s,e)=>Quit());
-tray=new NotifyIcon{Icon=Icon??SystemIcons.Application,Text="아갤 뭐해",ContextMenuStrip=m,Visible=true};tray.DoubleClick+=delegate{OpenHome();};tray.BalloonTipClicked+=delegate{if(newer!=null)ApplyUpdate();};}catch(Exception ex){Report(ex);}}
+tray=new NotifyIcon{Icon=Icon??SystemIcons.Application,Text="니미하이",ContextMenuStrip=m,Visible=true};tray.DoubleClick+=delegate{OpenHome();};tray.BalloonTipClicked+=delegate{if(newer!=null)ApplyUpdate();};}catch(Exception ex){Report(ex);}}
 void ResumeWalk(){EndMove();Recover();held=drag=false;walk=follow=walking.Checked=anchor.Checked=true;pauseUntil=floorUntil=rest=0;Sense();motion.Start();if(!desk.Visible)ToggleDesk();}
 static string BrowserTitle(string title){
 if(string.IsNullOrWhiteSpace(title))return "";
@@ -103,7 +103,7 @@ ledge=PathFor(a,Rectangle.FromLTRB(r.l,r.t,r.r,r.b),desk.Width,desk.Height);}
 if(!share&&watch.ElapsedMilliseconds>=hoverEnd&&!talk.Visible)return;localTitle="";if(mode!=0||custom!="")return;
 activity="활동 중";uint pid;GetWindowThreadProcessId(h,out pid);
 try{using(var p=Process.GetProcessById((int)pid)){
-var app=p.ProcessName;activity=h==Handle?"아갤 뭐해 사용 중":Category(app);
+var app=p.ProcessName;activity=h==Handle?"니미하이 사용 중":Category(app);
 if(activity=="활동 중")activity=app.Substring(0,Math.Min(16,app.Length))+" 사용 중";
 if(showTitle&&activity=="웹 서핑 중"){var buf=new StringBuilder(600);if(GetWindowText(h,buf,buf.Capacity)>0)localTitle=BrowserTitle(buf.ToString());}
 }}catch{}
@@ -178,9 +178,9 @@ var b=new Button{Text=s,Bounds=new Rectangle(x,y,w,36),BackColor=c,FlatStyle=Fla
 b.FlatAppearance.BorderColor=Color.FromArgb(212,215,221);b.Click+=delegate{a();};Controls.Add(b);return b;}
 Image asset(string s){if(!basic)try{return DiskImage(s=="cat"?Path.Combine(PackDir(""),"idle.png"):Path.Combine(Application.StartupPath,"배경","room.png"));}catch{}return Image.FromStream(typeof(Oshi).Assembly.GetManifestResourceStream(s+".png"));}
 Oshi(){
-Text="아갤 뭐해";try{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch{}ClientSize=new Size(680,659);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+Text="니미하이";try{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch{}ClientSize=new Size(680,659);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
 Font=new Font(Face,10);BackColor=Color.White;ForeColor=Color.FromArgb(35,37,42);
-Controls.Add(new Label{Text="♥  아갤 뭐해",Font=new Font(Font,FontStyle.Bold),Bounds=new Rectangle(20,21,124,29)});
+Controls.Add(new Label{Text="♥  니미하이",Font=new Font(Font,FontStyle.Bold),Bounds=new Rectangle(20,21,124,29)});
 score=B("",144,12,124,OpenShop,Color.White);score.Height=36;score.Image=StickerIcon();score.ImageAlign=ContentAlignment.MiddleCenter;score.TextAlign=ContentAlignment.MiddleCenter;score.TextImageRelation=TextImageRelation.ImageBeforeText;score.Padding=Padding.Empty;score.FlatAppearance.BorderColor=Color.FromArgb(205,212,202);
 score.AccessibleName="칭찬스티커 상점";FormClosed+=delegate{score.Image.Dispose();};
 theme=B("",276,12,176,Decor,mint);
@@ -230,7 +230,7 @@ else if(File.Exists(dir+"/pic")){key="이전 캐릭터.pet";if(!File.Exists(Path
 try{Choose(key,false);}catch{Choose("",false);}}
 void Gallery(){
 if(!login.Enabled)return;
-using(var f=new Form{Text="아갤 뭐해  ·  내 캐릭터",Icon=Icon,ClientSize=new Size(620,512),StartPosition=FormStartPosition.CenterScreen,Font=Font,BackColor=BackColor,ForeColor=ForeColor,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false})
+using(var f=new Form{Text="니미하이  ·  내 캐릭터",Icon=Icon,ClientSize=new Size(620,512),StartPosition=FormStartPosition.CenterScreen,Font=Font,BackColor=BackColor,ForeColor=ForeColor,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false})
 using(var thumbs=new ImageList{ImageSize=new Size(86,86),ColorDepth=ColorDepth.Depth32Bit}){
 Place(f,new Label{Text="도트 권장   32 × 32 px   ·   투명 PNG   ·   모든 동작의 발바닥 높이를 맞춰 주세요.",ForeColor=Color.DimGray},22,468,580,34);
 var pool=new List<Bitmap>();
@@ -266,7 +266,7 @@ string stem=Path.GetFileNameWithoutExtension(path);if(stem.Length>64)stem=stem.S
 while(File.Exists(Path.Combine(Shelf,k)))k=stem+" ("+(n++)+").pet";
 File.WriteAllBytes(Path.Combine(Shelf,k),bytes);last=k;}catch{errors.Add(Path.GetFileName(path));}
 if(last!="")Choose(last);refresh();if(errors.Count>0)MessageBox.Show(f,"추가하지 못한 그림 (최대 3200만 화소)\n"+string.Join("\n",errors));}};
-del.Click+=delegate{if(selected==""||MessageBox.Show(f,"선택한 캐릭터를 목록에서 지울까요? 원본은 유지됩니다.","아갤 뭐해",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+del.Click+=delegate{if(selected==""||MessageBox.Show(f,"선택한 캐릭터를 목록에서 지울까요? 원본은 유지됩니다.","니미하이",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
 string old=selected;Choose("");try{File.Delete(Path.Combine(Shelf,old));}catch{MessageBox.Show("앱에 저장된 복사본을 지울 수 없어요.");}refresh();};
 bar.ValueChanged+=delegate{speed=bar.Value;StorePet();update();};reset.Click+=delegate{bar.Value=4;};done.Click+=delegate{f.Close();};
 bool fromFolder=false;
