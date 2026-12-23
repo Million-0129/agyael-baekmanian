@@ -70,6 +70,7 @@ try{Directory.CreateDirectory(root);if(File.Exists(file)&&File.ReadAllText(file)
 File.WriteAllText(file,Version);}catch(Exception ex){Report(ex);}
 MessageBox.Show(this,"니미하이 "+Version+" 업데이트 완료"+UpdateSummary(Version),"이번 버전에서 달라진 점");}
 static string UpdateSummary(string version){
+if(version=="2.21")return "\n\n• 채팅 입력창과 내역, 말풍선 글꼴을 바꿨어요.\n• 앑, 뷁처럼 좁게 보이던 글자도 또렷하게 표시해요.";
 if(version=="1.21")return "\n\n• 돈벌러가자와 무리야를 각 10장에 추가했어요.\n• 잠수 상태, 클릭 통과, 방해금지를 설정할 수 있어요.\n• 채팅 이미지 붙여넣기와 메시지 복사를 지원해요.";
 if(version=="1.20")return "\n\n• 이름이 니미하이로 바뀌었어요.\n• 내 입장과 친구의 새 입장 연출을 표시해요.\n• 채팅 내역에서 링크를 확인하고 Chrome으로 열 수 있어요.\n• 움직이는 스티커의 말풍선 표시 시간을 늘렸어요.";
 if(version=="1.19")return "\n\n• 캐릭터 바깥의 투명 여백을 자동으로 제외해요.\n• 쌓인 캐릭터의 말풍선을 머리 위에 순서대로 표시해요.\n• 캐릭터 우클릭으로 방향키 이동을 시작해요.\n• 그림 우클릭 저장과 더보기 메뉴의 대화 범위 캡처를 추가했어요.";

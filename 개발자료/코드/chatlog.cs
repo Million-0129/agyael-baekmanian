@@ -36,7 +36,7 @@ while(top>0&&(space-=list.GetItemHeight(top-1))>=0)top--;
 list.TopIndex=top;});}
 void ChatWindow(){
 if(chatWin!=null&&!chatWin.IsDisposed){if(chatWin.Visible&&Form.ActiveForm==chatWin){chatWin.Close();return;}if(chatWin.WindowState==FormWindowState.Minimized)chatWin.WindowState=FormWindowState.Normal;chatWin.Show();chatWin.Activate();chatInput.Focus();LatestChat();return;}
-var bubbleFont=new Font(Face,10);var small=new Font(Face,8.5f);
+var bubbleFont=ChatFont(11f);var small=new Font(Face,8.5f);
 chatWin=new Form{Text="니미하이 · 채팅 내역",Icon=Icon,ClientSize=new Size(380,540),StartPosition=FormStartPosition.Manual,Font=Font,BackColor=Color.White,FormBorderStyle=FormBorderStyle.None,ShowInTaskbar=true,Opacity=0.92,KeyPreview=true};
 var area=Screen.FromControl(desk).WorkingArea;var at=new Point(area.Left+(area.Width-380)/2,area.Top+(area.Height-540)/2);
 try{var xy=File.ReadAllLines(Path.Combine(root,"chat.pos"));at=new Point(int.Parse(xy[0]),int.Parse(xy[1]));}catch{}
@@ -83,7 +83,7 @@ chatList.MouseMove+=(s,e)=>{if(!selectingChat)chatList.Cursor=LinkAt(e.Location)
 chatList.MouseUp+=ChatPick;
 chatList.MouseDoubleClick+=(s,e)=>{if(selectingChat||e.Button!=MouseButtons.Left)return;int i=chatList.IndexFromPoint(e.Location);if(i<0||i>=chatList.Items.Count)return;var l=(ChatLine)chatList.Items[i];if(l.sticker>=0)StickerView(chatWin,l.sticker);else if(l.drawing!=null)EnlargeDrawing(l.drawing);};
 StickerButton(chatWin,206,493);MoreChat(chatWin,269,493,36);
-chatInput=new TextBox{Bounds=new Rectangle(14,496,186,30),MaxLength=512};
+chatInput=new TextBox{Font=bubbleFont,Bounds=new Rectangle(14,496,186,30),MaxLength=512};
 var send=new Button{Text="전송",Bounds=new Rectangle(309,492,57,36),FlatStyle=FlatStyle.Flat,BackColor=Color.White,Cursor=Cursors.Hand};send.FlatAppearance.BorderColor=Color.FromArgb(212,215,221);
 Action submit=delegate{if(group==null){MessageBox.Show(chatWin,"먼저 그룹에 참여하세요.");return;}var t=chatInput.Text.Trim();if(t=="")return;if(!CheckChatLength(chatWin,t))return;group.Chat(t);chatInput.Clear();Network();chatInput.Focus();};
 send.Click+=delegate{submit();};chatInput.KeyDown+=PasteChat;chatInput.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;submit();}};

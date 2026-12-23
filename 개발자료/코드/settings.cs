@@ -119,7 +119,7 @@ if(!preview&&chatSound)PlayChat();
 if(!preview&&(!chatBubble||!desk.Visible))return;
 Pop old;if(pops.TryGetValue(p.id,out old))old.Dispose();
 var win=new Pop{Passive=true,testing=preview,AutoScaleMode=AutoScaleMode.None,actor=actor,end=watch.ElapsedMilliseconds+seconds*1000,FormBorderStyle=FormBorderStyle.None,StartPosition=FormStartPosition.Manual,ShowInTaskbar=false,BackColor=palette[0],Opacity=opacity/100.0};
-win.face=new Font(Face,11f*scale/100f,FontStyle.Bold);
+win.face=ChatFont(11f*scale/100f);
 win.badge=new Font(Face,Math.Max(8f,8.5f*scale/100f));
 string who=string.IsNullOrWhiteSpace(p.name)?"익명":p.name.Trim();
 int sticker=preview||drawing!=null?-1:StickerIndex(p);string text=drawing==null&&sticker<0?p.msg:"";

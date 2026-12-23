@@ -37,7 +37,8 @@ foreach(Control c in new Control[]{grip,quick}){
 c.MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Left){slide=true;offset=quick.PointToClient(Cursor.Position);}};
 c.MouseMove+=(s,e)=>{if(slide&&e.Button==MouseButtons.Left)quick.Location=SafePoint(new Point(Cursor.Position.X-offset.X,Cursor.Position.Y-offset.Y));};
 c.MouseUp+=delegate{slide=false;RememberQuick();};}
-quickText=Place(quick,new TextBox{BorderStyle=BorderStyle.None,Font=new Font(Face,11),MaxLength=512},71,12,159,25);
+var inputFace=ChatFont(11f);quick.Disposed+=delegate{inputFace.Dispose();};
+quickText=Place(quick,new TextBox{BorderStyle=BorderStyle.None,Font=inputFace,MaxLength=512},71,12,159,25);
 quickText.Top=(48-quickText.Height)/2;
 StickerButton(quick,234,7);MoreChat(quick,296,7,34);
 quickText.KeyDown+=PasteChat;quickSend=Place(quick,new Button{Text="전송"},331,7,55,34);

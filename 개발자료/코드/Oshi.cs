@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("니미하이")]
 [assembly:System.Reflection.AssemblyProduct("니미하이")]
-[assembly:System.Reflection.AssemblyVersion("1.0.21.0")]
+[assembly:System.Reflection.AssemblyVersion("2.0.21.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
