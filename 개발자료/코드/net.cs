@@ -42,7 +42,7 @@ aes.Key=sha.ComputeHash(key);aes.IV=buf.Take(16).ToArray();using(var t=aes.Creat
 static string Clean(string s,int max){return new string(s.Where(c=>!char.IsControl(c)).Take(max).ToArray());}
 static string Row(Peer p){return string.Join("\t",p.id,p.name,p.state,p.seq,p.msg)+"\t"+p.toss+"~"+(p.allow?"1":"0")+"."+p.sprite+"."+p.target+"."+Encode(p.greet)+"."+p.effect+"."+(p.stack?"1":"0")+"."+p.request+"."+p.support;}
 void Read(string s,IPEndPoint ep){var a=s.Split('\t');if((a.Length!=5&&a.Length!=6)||a[0]==id||a[0].Length!=32)return;
-Peer p;if(!members.TryGetValue(a[0],out p)){if(members.Count>=12)return;members[a[0]]=p=new Peer{id=a[0]};}
+if(departed.Contains(a[0]))return;Peer p;if(!members.TryGetValue(a[0],out p)){if(members.Count>=12)return;members[a[0]]=p=new Peer{id=a[0]};}
 p.name=Clean(a[1],15);p.state=Clean(a[2],30);p.seq=Clean(a[3],32);p.msg=Clean(a[4],512);p.seen=DateTime.Now;p.ep=ep;
 p.stack=false;p.request=p.support="";p.effect=0;p.toss="";p.allow=false;p.sprite="";p.target="";p.greet="";
 if(a.Length==6){var t=a[5].Split('~');p.toss=Clean(t[0],110);
@@ -68,11 +68,13 @@ public void Pulse(string nick,string state){
 var now=DateTime.Now;if(now>expires){seq="";message="";}
 bool tossing=now<tossExpiry;
 members[id]=new Peer{id=id,name=Clean(nick,15),state=Clean(state,30),seq=seq,msg=message,toss=tossing?toss:"",target=tossing?tossTarget:"",stack=stackOK,request=DateTime.UtcNow<validUntil?order:"",effect=entryEffect,allow=allowToss,sprite=mySpriteHash,greet=Clean(greeting,20),seen=now};
-foreach(var k in members.Where(k=>(now-k.Value.seen).TotalSeconds>(Online?10:6)).Select(k=>k.Key).ToArray()){members.Remove(k);if(sprites.Remove(k))spriteVersion++;}
+PumpFiles();
+foreach(var k in members.Where(k=>(now-k.Value.seen).TotalSeconds>(Online?60:30)).Select(k=>k.Key).ToArray())DropPeer(k);
 if(Online){Remote(now);return;}
 for(int i=0;i<48&&udp.Available>0;i++)try{
 IPEndPoint ep=null;var data=udp.Receive(ref ep);if(!Local(ep.Address))continue;
 var s=Open(data);if(s==null)continue;var a=s.Split('\n');
+if(Extra(a,0,ep))continue;
 if(a[0]=="D1"){ReadDrawing(a,0,ep);continue;}
 if(host&&a.Length==2&&a[0]=="P")Read(a[1],ep);
 if(!host&&a.Length>=3&&a[0]=="G"){last=now;name=Clean(a[1],24);foreach(var row in a.Skip(2))Read(row,ep);Snapshot(a.Skip(2));}
@@ -84,5 +86,5 @@ if(host){if(members.Count<2)return;var packet=Pack("G\n"+Clean(name,24)+"\n"+str
 foreach(var p in members.Values)if(p.ep!=null){udp.Send(packet,packet.Length,p.ep);if(sprite!=null)udp.Send(sprite,sprite.Length,p.ep);}}
 else{var packet=Pack("P\n"+Row(members[id]));udp.Send(packet,packet.Length);if(sprite!=null)udp.Send(sprite,sprite.Length);}
 }
-public void Dispose(){if(Online)relay.Dispose();else udp.Close();}
+public void Dispose(){if(Online){if(!finishing)relay.Dispose();}else udp.Close();}
 }

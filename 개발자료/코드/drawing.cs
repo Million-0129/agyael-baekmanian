@@ -38,7 +38,7 @@ static void DrawPixels(Graphics g,Image image,Rectangle box){
 var state=g.Save();g.InterpolationMode=InterpolationMode.NearestNeighbor;g.PixelOffsetMode=PixelOffsetMode.Half;
 g.DrawImage(image,box,0,0,image.Width,image.Height,GraphicsUnit.Pixel);g.Restore(state);}
 sealed class Pad:Control{
-public byte[] data=new byte[6144];public int ink=1,size=2;
+public byte[] data=new byte[98304];public int ink=1,size=2;
 readonly Stack<byte[]> undo=new Stack<byte[]>();Point lastPoint;bool down;
 public Pad(){DoubleBuffered=true;BackColor=Color.White;Cursor=Cursors.Cross;Size=new Size(512,384);}
 void Snapshot(){
@@ -46,26 +46,33 @@ if(undo.Count>=32){var items=undo.ToArray();undo.Clear();for(int i=30;i>=0;i--)u
 undo.Push((byte[])data.Clone());}
 public void Undo(){if(undo.Count>0){data=undo.Pop();Invalidate();}}
 public void ResetPad(){Snapshot();Array.Clear(data,0,data.Length);Invalidate();}
-Point Cell(MouseEventArgs e){return new Point(Math.Min(127,Math.Max(0,e.X/4)),Math.Min(95,Math.Max(0,e.Y/4)));}
+Point Cell(MouseEventArgs e){return new Point(Math.Min(511,Math.Max(0,e.X)),Math.Min(383,Math.Max(0,e.Y)));}
 void Dot(int x,int y){
 for(int v=y-size/2;v<y-size/2+size;v++)for(int u=x-size/2;u<x-size/2+size;u++){
-if(u<0||u>=128||v<0||v>=96)continue;int pos=v*64+u/2,shift=(u%2)*4;
+if(u<0||u>=512||v<0||v>=384)continue;int pos=v*256+u/2,shift=(u%2)*4;
 data[pos]=(byte)((data[pos]&~(15<<shift))|(ink<<shift));}}
 void Stroke(Point end){
 int dx=end.X-lastPoint.X,dy=end.Y-lastPoint.Y,count=Math.Max(1,Math.Max(Math.Abs(dx),Math.Abs(dy)));
 for(int i=0;i<=count;i++)Dot(lastPoint.X+i*dx/count,lastPoint.Y+i*dy/count);
-var a=lastPoint;lastPoint=end;Invalidate(new Rectangle((Math.Min(a.X,end.X)-size)*4,(Math.Min(a.Y,end.Y)-size)*4,(Math.Abs(dx)+2*size+1)*4,(Math.Abs(dy)+2*size+1)*4));}
+var a=lastPoint;lastPoint=end;Invalidate(new Rectangle(Math.Min(a.X,end.X)-size,Math.Min(a.Y,end.Y)-size,Math.Abs(dx)+2*size+1,Math.Abs(dy)+2*size+1));}
 protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button!=MouseButtons.Left)return;Snapshot();down=Capture=true;lastPoint=Cell(e);Stroke(lastPoint);}
 protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(down)Stroke(Cell(e));}
 protected override void OnMouseUp(MouseEventArgs e){if(down)Stroke(Cell(e));down=Capture=false;base.OnMouseUp(e);}
 protected override void OnMouseCaptureChanged(EventArgs e){if(!Capture)down=false;base.OnMouseCaptureChanged(e);}
 protected override void OnPaint(PaintEventArgs e){
-var r=e.ClipRectangle;
-for(int y=Math.Max(0,r.Top/4);y<Math.Min(96,(r.Bottom+3)/4);y++)for(int x=Math.Max(0,r.Left/4);x<Math.Min(128,(r.Right+3)/4);){
-int c=(data[y*64+x/2]>>(4*(x%2)))&15,start=x++;
-while(x<128&&((data[y*64+x/2]>>(4*(x%2)))&15)==c)x++;
-if(c!=0)using(var b=new SolidBrush(inks[c]))e.Graphics.FillRectangle(b,start*4,y*4,(x-start)*4,4);}}
-}
+Render(e.Graphics,e.ClipRectangle);}
+public byte[] Export(){
+using(var b=new Bitmap(512,384)){
+using(var g=Graphics.FromImage(b)){g.Clear(Color.White);Render(g,new Rectangle(0,0,512,384));}
+return AsPng(b);}}
+void Render(Graphics g,Rectangle r){
+var brushes=Array.ConvertAll(inks,c=>new SolidBrush(c));
+try{
+for(int y=Math.Max(0,r.Top);y<Math.Min(384,r.Bottom);y++)for(int x=Math.Max(0,r.Left);x<Math.Min(512,r.Right);){
+int c=(data[y*256+x/2]>>(4*(x%2)))&15,start=x++;
+while(x<512&&((data[y*256+x/2]>>(4*(x%2)))&15)==c)x++;
+if(c!=0)g.FillRectangle(brushes[c],start,y,x-start,1);}}
+finally{foreach(var brush in brushes)brush.Dispose();}}}
 Form drawingWindow;
 void Pencil(Control parent,int x,int y){
 var b=Place(parent,new Button{Text="그림",TextAlign=ContentAlignment.MiddleRight,Padding=new Padding(0),FlatStyle=FlatStyle.Flat,BackColor=Color.White,Cursor=Cursors.Hand},x,y,54,34);
@@ -86,12 +93,12 @@ width.Items.AddRange(new object[]{"1 px","2 px","4 px","8 px"});width.SelectedIn
 Btn(f,"지우개",120,454,84,()=>{pad.ink=0;sample.BackColor=Color.White;});
 Btn(f,"실행 취소",212,454,100,pad.Undo);Btn(f,"전체 지우기",320,454,110,pad.ResetPad);
 f.KeyDown+=(s,e)=>{if(e.Control&&e.KeyCode==Keys.Z){pad.Undo();e.SuppressKeyPress=true;}};
-Place(f,new Label{Text="128 × 96 px   ·   그림은 1.10부터 보여요.",TextAlign=ContentAlignment.MiddleLeft},16,502,360,34);
+Place(f,new Label{Text="512 × 384 px   ·   2.22 이상에서 보여요.",TextAlign=ContentAlignment.MiddleLeft},16,502,360,34);
 Btn(f,"그룹에 보내기",382,502,146,()=>{
 if(group!=destination){MessageBox.Show(f,"그룹이 변경됐어요. 그림판을 다시 열어 주세요.");return;}
 if(!Array.Exists(pad.data,b=>b!=0)){MessageBox.Show(f,"그림을 먼저 그려 주세요.");return;}
-try{destination.SendDrawing(pad.data);}catch{MessageBox.Show(f,"보내지 못했어요. 친구가 접속했는지 확인하고 다시 시도하세요.");return;}
-var data=pad.data;f.Close();DisplayDrawing(destination.id,data);});
+var data=pad.Export();try{destination.SendFile(data);}catch{MessageBox.Show(f,"접속 중인 친구와 전송 대기열을 확인해 주세요.");return;}
+f.Close();ShowOriginal(destination.id,data);});
 f.FormClosed+=delegate{drawingWindow=null;};f.Show();f.Activate();}
 void DisplayDrawing(string owner,byte[] data){
 Party.Peer p;if(group==null||!group.members.TryGetValue(owner,out p))return;

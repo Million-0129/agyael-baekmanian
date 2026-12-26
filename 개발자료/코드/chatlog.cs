@@ -9,7 +9,7 @@ using System.Windows.Forms;
 // 1.01 · 채팅 내역 창
 // 대화는 메모리에만 최근 200개 보관한다. 창은 닫으면 바로 해제된다.
 partial class Oshi{
-class ChatLine{public string[] links;public Rectangle linkBox;public int sticker=-1;public Bitmap drawing;public string id,name,msg;public DateTime time;public bool mine,system;}
+class ChatLine{public Original original;public string[] links;public Rectangle mediaBox,linkBox;public int sticker=-1;public Bitmap drawing;public string id,name,msg;public DateTime time;public bool mine,system;}
 bool chatAvatars=true;
 [DllImport("user32.dll")]static extern bool ReleaseCapture();
 [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr h,int m,IntPtr w,IntPtr l);
@@ -17,15 +17,15 @@ bool chatAvatars=true;
 Image AvatarFor(ChatLine l){Form f;if(l.id!=null&&friends.TryGetValue(l.id,out f)){var fw=f as FriendWindow;if(fw!=null&&fw.idle!=null)return fw.idle;}return cat;}
 readonly List<ChatLine> chatLines=new List<ChatLine>();
 Form chatWin;ListBox chatList;Label chatHead;TextBox chatInput;
-void LimitChat(){if(chatLines.Count<=200)return;var old=chatLines[0];chatLines.RemoveAt(0);if(old.drawing!=null){old.drawing.Dispose();old.drawing=null;}}
-void AddChat(string id,string name,string msg,bool mine,Bitmap drawing=null,int sticker=-1){
-var line=new ChatLine{links=sticker<0&&drawing==null?ChatLinks(msg):null,sticker=sticker,drawing=drawing,id=id,name=string.IsNullOrWhiteSpace(name)?"익명":name.Trim(),msg=msg,time=DateTime.Now,mine=mine};
+void LimitChat(){if(chatLines.Count<=200)return;var old=chatLines[0];chatLines.RemoveAt(0);if(old.original!=null)old.original.Dispose();if(old.drawing!=null){old.drawing.Dispose();old.drawing=null;}}
+void AddChat(string id,string name,string msg,bool mine,Bitmap drawing=null,int sticker=-1,Original original=null){
+var line=new ChatLine{original=original,links=sticker<0&&drawing==null?ChatLinks(msg):null,sticker=sticker,drawing=drawing,id=id,name=string.IsNullOrWhiteSpace(name)?"익명":name.Trim(),msg=msg,time=DateTime.Now,mine=mine};
 chatLines.Add(line);LimitChat();
 if(chatList!=null&&!chatList.IsDisposed){chatList.BeginUpdate();chatList.Items.Add(line);while(chatList.Items.Count>200)chatList.Items.RemoveAt(0);chatList.EndUpdate();if(!selectingChat)chatList.TopIndex=chatList.Items.Count-1;}}
 // 입장·퇴장 같은 안내 줄: 가운데 회색 글씨
 void AddNotice(string text){var line=new ChatLine{name="",msg=text,time=DateTime.Now,system=true};chatLines.Add(line);LimitChat();
 if(chatList!=null&&!chatList.IsDisposed){chatList.Items.Add(line);while(chatList.Items.Count>200)chatList.Items.RemoveAt(0);if(!selectingChat)chatList.TopIndex=chatList.Items.Count-1;}}
-void ClearChat(){EndRange();foreach(var line in chatLines)if(line.drawing!=null)line.drawing.Dispose();chatLines.Clear();if(chatList!=null&&!chatList.IsDisposed)chatList.Items.Clear();}
+void ClearChat(){EndRange();foreach(var line in chatLines){if(line.original!=null)line.original.Dispose();if(line.drawing!=null)line.drawing.Dispose();}chatLines.Clear();if(chatList!=null&&!chatList.IsDisposed)chatList.Items.Clear();}
 void ChatHeader(){if(chatHead==null||chatHead.IsDisposed)return;string t=selectingChat?(captureStart==null?"첫 메시지 선택  ·  Esc 취소":"끝 메시지 선택  ·  Esc 취소"):group==null?"참여 중인 그룹 없음":group.name+"  ·  "+group.members.Count+"명";if(chatHead.Text!=t)chatHead.Text=t;}
 void LatestChat(){
 var list=chatList;if(list==null||list.IsDisposed||!list.IsHandleCreated)return;
@@ -72,7 +72,11 @@ var metaBox=l.mine?new Rectangle(row.Left+pad,row.Top+4,x+w-row.Left-pad,16):new
 TextRenderer.DrawText(g,meta,small,metaBox,Color.Gray,(l.mine?TextFormatFlags.Right:TextFormatFlags.Left)|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
 g.SmoothingMode=SmoothingMode.AntiAlias;
 using(var path=Rounded(new Rectangle(x,y,w,h),14))using(var fill=new SolidBrush(l.mine?palette[3]:Color.White))using(var pen=new Pen(palette[1])){g.FillPath(fill,path);g.DrawPath(pen,path);}
+if(!snapshot&&(l.sticker>=0||l.drawing!=null))l.mediaBox=new Rectangle(x+8,30,w-16,96);
 if(l.sticker>=0){var bounds=new Rectangle(x+8,y+8,96,96);if(!snapshot&&MovingSticker(l.sticker)){int k=l.sticker;if(historyGif[k]==null)historyGif[k]=new HistoryGif(chatList,chatWin,k,this);historyGif[k].Draw(g,bounds);}else PaintSticker(g,l.sticker,bounds);return;}
+if(!snapshot&&l.original!=null&&l.original.moving){
+if(l.original.player==null)l.original.player=new HistoryGif(chatList,chatWin,-1,this,l.original);
+l.original.player.Draw(g,new Rectangle(x+8,y+8,128,96));return;}
 if(l.drawing!=null){DrawPixels(g,l.drawing,new Rectangle(x+8,y+8,128,96));return;}
 if(!snapshot&&l.links!=null)l.linkBox=new Rectangle(x,22,w,h);
 TextRenderer.DrawText(g,l.msg,bubbleFont,new Rectangle(x+10,y+6,w-20,h-10),l.links!=null?Color.FromArgb(16,100,184):l.mine?palette[4]:palette[2],flags|TextFormatFlags.EndEllipsis);};
@@ -80,8 +84,9 @@ chatList.DrawItem+=(s,e)=>{if(e.Index<0||e.Index>=chatList.Items.Count)return;
 var line=(ChatLine)chatList.Items[e.Index];paintChat(e.Graphics,e.Bounds,line,false);
 if(selectingChat&&line==captureStart)using(var pen=new Pen(Color.SeaGreen,2))e.Graphics.DrawRectangle(pen,e.Bounds.Left+1,e.Bounds.Top+1,e.Bounds.Width-3,e.Bounds.Height-3);};
 chatList.MouseMove+=(s,e)=>{if(!selectingChat)chatList.Cursor=LinkAt(e.Location)!=null?Cursors.Hand:Cursors.Default;};
+EnableImageDrop(chatWin);HistoryHover(chatWin,chatList);
 chatList.MouseUp+=ChatPick;
-chatList.MouseDoubleClick+=(s,e)=>{if(selectingChat||e.Button!=MouseButtons.Left)return;int i=chatList.IndexFromPoint(e.Location);if(i<0||i>=chatList.Items.Count)return;var l=(ChatLine)chatList.Items[i];if(l.sticker>=0)StickerView(chatWin,l.sticker);else if(l.drawing!=null)EnlargeDrawing(l.drawing);};
+chatList.MouseDoubleClick+=(s,e)=>{if(selectingChat||e.Button!=MouseButtons.Left)return;int i=chatList.IndexFromPoint(e.Location);if(i<0||i>=chatList.Items.Count)return;var l=(ChatLine)chatList.Items[i];if(l.sticker>=0)StickerView(chatWin,l.sticker);else if(l.original!=null)OriginalView(l.original.Read());else if(l.drawing!=null)EnlargeDrawing(l.drawing);};
 StickerButton(chatWin,206,493);MoreChat(chatWin,269,493,36);
 chatInput=new TextBox{Font=bubbleFont,Bounds=new Rectangle(14,496,186,30),MaxLength=512};
 var send=new Button{Text="전송",Bounds=new Rectangle(309,492,57,36),FlatStyle=FlatStyle.Flat,BackColor=Color.White,Cursor=Cursors.Hand};send.FlatAppearance.BorderColor=Color.FromArgb(212,215,221);

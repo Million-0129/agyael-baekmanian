@@ -14,7 +14,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 [assembly:System.Reflection.AssemblyTitle("니미하이")]
 [assembly:System.Reflection.AssemblyProduct("니미하이")]
-[assembly:System.Reflection.AssemblyVersion("2.0.21.0")]
+[assembly:System.Reflection.AssemblyVersion("2.0.22.0")]
 partial class Oshi:Form{
 string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OshiPocket_Baekmanian"+Profile),dir;
 Font spark=new Font(Face,17);[DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
@@ -202,7 +202,7 @@ desk.FormClosing+=(s,e)=>{if(e.CloseReason==CloseReason.UserClosing){e.Cancel=tr
 BuildLauncher();
 room.Paint+=(s,e)=>{var g=e.Graphics;if(style>0){
 for(int i=0;i<7;i++)g.DrawString(style==1?"♥":"★",spark,Brushes.Silver,14+i*97,4+(i%2)*18);}};
-sync.Tick+=delegate{if(group!=null&&group.Online)Network();};FormClosing+=delegate{sync.Dispose();};tick.Interval=500;tick.Tick+=(s,e)=>{RewardTick();if(updateNote!=null)RefreshUpdateNote();if((desk.Visible||share)&&!held&&!drag&&flight==null){Sense();Status();}else if(share&&mode==0&&custom==""&&!noTracking&&watch.ElapsedMilliseconds>=senseRetry)Sense();if(group==null||!group.Online)Network();if(Visible&&WindowState!=FormWindowState.Minimized&&avatar.Visible&&photo==cat){avatar.Top=32+DateTime.Now.Second%2*4;}
+sync.Tick+=delegate{if(group!=null&&group.Online)Network();else if(group!=null&&group.FileActive)Network();else sync.Stop();};FormClosing+=delegate{sync.Dispose();};tick.Interval=500;tick.Tick+=(s,e)=>{RewardTick();if(updateNote!=null)RefreshUpdateNote();if((desk.Visible||share)&&!held&&!drag&&flight==null){Sense();Status();}else if(share&&mode==0&&custom==""&&!noTracking&&watch.ElapsedMilliseconds>=senseRetry)Sense();if(group==null||!group.Online)Network();if(Visible&&WindowState!=FormWindowState.Minimized&&avatar.Visible&&photo==cat){avatar.Top=32+DateTime.Now.Second%2*4;}
 if(run){var t=end-DateTime.Now;if(t.TotalSeconds<=0){ToggleFocus();Award(10,"집중 완료");Sound();}else clock.Text=t.ToString(@"hh\:mm\:ss")+"  중지";}};
 
 if(basic)root=Path.Combine(Path.GetTempPath(),"AgyaelSafe_Baekmanian");LoadUser("guest");Shown+=delegate{if(basic)Text+="  (안전 모드)";RepairStartup();try{InitSettings();}catch(Exception e){Report(e);}try{StartUpdates();}catch(Exception e){Report(e);}TrayStart();if(showDesk)desk.Show();Status();tick.Start();RestoreGroup();};FormClosing+=delegate{SaveSettings();FlushGroupTime();Save();tick.Stop();desk.Dispose();};

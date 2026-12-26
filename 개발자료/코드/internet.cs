@@ -22,6 +22,8 @@ string topic;
 using(var h=new HMACSHA256(key))topic="agyael/v1/"+BitConverter.ToString(h.ComputeHash(Encoding.ASCII.GetBytes("room"))).Replace("-","").ToLowerInvariant();
 rx=topic+(owner?"/in":"/out");tx=topic+(owner?"/out":"/in");
 new Thread(Loop){IsBackground=true}.Start();}
+public bool Busy{get{lock(outgoing)return outgoing.Count>=9;}}
+public void Finish(byte[] last){lock(outgoing){outgoing.Clear();outgoing.Enqueue(last);}new Thread(delegate(){Thread.Sleep(750);Dispose();}){IsBackground=true}.Start();}
 public void Send(byte[] b){lock(outgoing){if(outgoing.Count>=16)outgoing.Dequeue();outgoing.Enqueue(b);}}
 public byte[] Receive(){lock(incoming)return incoming.Count==0?null:incoming.Dequeue();}
 public void Dispose(){stopped=true;try{if(socket!=null)socket.Close();}catch{}}
@@ -86,6 +88,7 @@ for(int i=0;i<64;i++){
 byte[] buf=relay.Receive();if(buf==null)break;
 try{string raw=Open(buf);if(raw==null)continue;var a=raw.Split('\n');long stamp;
 if(a.Length<3||!long.TryParse(a[0],out stamp)||Math.Abs((double)ticks-stamp)>TimeSpan.TicksPerMinute*3)continue;
+if(Extra(a,1,null))continue;
 if(a[1]=="D1"){ReadDrawing(a,1,null);continue;}
 if(a.Length==4&&a[1]=="I"){if(TakeSprite(a[2],a[3])&&host)relay.Send(Pack(ticks+"\nI\n"+a[2]+"\n"+a[3]));continue;}
 if(host&&a[1]=="P"&&a.Length==3){

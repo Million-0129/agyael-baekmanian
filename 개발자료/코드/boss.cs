@@ -18,8 +18,9 @@ bool bossIntro=true;
 // 참여자는 방장의 최초 명단만 기존 멤버로 처리한다.
 Party entryGroup;bool entryBaselined;
 readonly Dictionary<string,string> present=new Dictionary<string,string>();
+readonly Dictionary<string,DateTime> lost=new Dictionary<string,DateTime>();
 void Entrances(){
-if(group!=entryGroup){entryGroup=group;present.Clear();entryBaselined=false;
+if(group!=entryGroup){entryGroup=group;present.Clear();lost.Clear();entryBaselined=false;
 if(group!=null)AddNotice("「"+group.name+"」 "+(group.host?"방을 열었어요":"방에 들어왔어요"));}
 if(group==null)return;
 Party.Peer me;
@@ -30,9 +31,9 @@ if(!group.host)foreach(var id in group.firstRoster){Party.Peer old;if(id!=group.
 if(!quiet&&bossIntro&&!FullscreenApp())QueueBoss(OneGreeting(me.greet,rng),me.name,me.effect,me.id,false);}
 foreach(var p in group.members.Values.ToArray()){
 if(p.id==group.id)continue;
-bool known=present.ContainsKey(p.id);present[p.id]=p.name;if(!known)Entered(p);}
+bool known=present.ContainsKey(p.id);present[p.id]=p.name;if(!known){DateTime when;if(!lost.TryGetValue(p.id,out when)||(DateTime.UtcNow-when).TotalMinutes>=3)Entered(p);lost.Remove(p.id);}}
 foreach(var id in present.Keys.Where(k=>!group.members.ContainsKey(k)).ToArray()){
-var who=present[id];present.Remove(id);
+var who=present[id];present.Remove(id);if(!group.departed.Contains(id)){if(lost.Count>=64)lost.Clear();lost[id]=DateTime.UtcNow;}
 AddNotice((string.IsNullOrWhiteSpace(who)?"익명":who.Trim())+" 님이 나갔어요");}}
 
 static string OneGreeting(string all,Random r){var a=(all??"").Split('|').Select(x=>x.Trim()).Where(x=>x!="").ToArray();return a.Length==0?"":a[r.Next(a.Length)];}

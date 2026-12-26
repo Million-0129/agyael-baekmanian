@@ -20,7 +20,7 @@ File.WriteAllBytes(tmp,bytes);
 if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);
 }catch(Exception ex){Report(ex);hint.Text="그룹 저장 실패 · 이번 연결만 유지됩니다.";}}
 void ForgetGroup(){
-try{File.Delete(GroupFile);lastSaved=null;LeaveGroup();}
+try{File.Delete(GroupFile);if(group!=null)group.SayBye();lastSaved=null;LeaveGroup();}
 catch(Exception ex){Report(ex);MessageBox.Show("저장된 그룹을 지우지 못했어요. 다시 시도해 주세요.");}}
 void RestoreGroup(){
 lastSaved=null;if(basic||!File.Exists(GroupFile))return;
@@ -40,3 +40,4 @@ hint.Text=own?"저장한 그룹을 다시 열었어요. 기존 코드를 그대�
 Network();
 }catch(Exception ex){Report(ex);LeaveGroup();if(hint!=null)hint.Text="자동 연결 실패 · 네트워크 확인 후 다시 참여하세요.";}}
 }
+

@@ -218,7 +218,7 @@ if(group==null)return;
 if(group.Online&&!sync.Enabled)sync.Start();
 try{group.stackOK=allowStack;group.entryEffect=ActiveEffect;group.allowToss=allowThrow;group.greeting=lines.Text;group.SetSprite(MySprite());string value=SharedState();group.Pulse(nick.Text,value);SharePreview(value);
 RememberGroup();ChatHeader();var caption=group.name+"   ·   "+group.status+"   ·   "+group.members.Count+"/12명\n"+string.Join("   ",group.members.Values.Select(p=>p.name+(p.id==group.id?" (나)":"")+(string.IsNullOrEmpty(p.state)?" · 활동 미공유":" · "+p.state)));
-if(info.Text!=caption)info.Text=caption;
+if(info!=null&&!info.IsDisposed&&info.Text!=caption)info.Text=caption;
 if(pops.Count>0)UpdatePops();
 foreach(var k in friends.Keys.Where(k=>!group.members.ContainsKey(k)).ToArray()){friends[k].Dispose();friends.Remove(k);airborne.Remove(k);}
 foreach(var p in group.members.Values.ToArray()){
@@ -226,9 +226,10 @@ bool fresh=p.seq!=""&&(!seenMsg.ContainsKey(p.id)||seenMsg[p.id]!=p.seq);
 if(fresh){seenMsg[p.id]=p.seq;int code=StickerIndex(p);AddChat(p.id,p.name,p.msg,p.id==group.id,null,code);if(code<0)FlyComment(p.msg,p.id==group.id);}
 if(p.id==group.id){if(fresh)ChatNotice(p,pet);continue;}
 ShowFriend(p,fresh);if(fresh)ChatNotice(p,friends[p.id].Controls[1]);}
+while(group.files.Count>0){var file=group.files.Dequeue();ShowOriginal(file.owner,file.bytes);}if(group.FileActive&&!sync.Enabled)sync.Start();
 while(group.drawings.Count>0){var d=group.drawings.Dequeue();DisplayDrawing(d.owner,d.pixels);}
 SyncTower();Entrances();
-}catch{info.Text="연결 오류 · 같은 네트워크인지 확인하세요.";}}
+}catch{if(info!=null&&!info.IsDisposed)info.Text="연결 오류 · 같은 네트워크인지 확인하세요.";}}
 TabPage Page(string s){var p=new TabPage(s){BackColor=BackColor,AutoScroll=true};tabs.TabPages.Add(p);return p;}
 T Place<T>(Control p,T c,int x,int y,int w,int h)where T:Control{c.Bounds=new Rectangle(x,y,w,h);p.Controls.Add(c);return c;}
 Label L(Control p,string s,int y){return Place(p,new Label{Text=s,UseMnemonic=false},22,y,594,46);}

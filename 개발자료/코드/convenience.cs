@@ -51,39 +51,14 @@ void CopyMessage(string text){
 var menu=new ContextMenuStrip();
 menu.Items.Add("메시지 복사",null,delegate{try{Clipboard.SetText(text);}catch(ExternalException){MessageBox.Show(chatWin,"클립보드가 사용 중이에요. 다시 시도하세요.");}});
 menu.Closed+=delegate{if(IsDisposed)menu.Dispose();else BeginInvoke((Action)delegate{menu.Dispose();});};menu.Show(Cursor.Position);}
-static byte[] PastePixels(Image source){
-var bytes=new byte[6144];
-using(var b=new Bitmap(128,96)){
-double scale=Math.Min(128.0/source.Width,96.0/source.Height);
-int w=Math.Max(1,(int)Math.Round(source.Width*scale)),h=Math.Max(1,(int)Math.Round(source.Height*scale));
-using(var g=Graphics.FromImage(b)){
-g.Clear(Color.White);g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-g.DrawImage(source,new Rectangle((128-w)/2,(96-h)/2,w,h));}
-for(int i=0;i<12288;i++){
-Color c=b.GetPixel(i%128,i/128);int best=0,min=int.MaxValue;
-for(int j=0;j<inks.Length;j++){
-int r=c.R-inks[j].R,g=c.G-inks[j].G,d=c.B-inks[j].B,dist=r*r+g*g+d*d;
-if(dist<min){best=j;min=dist;}}
-bytes[i/2]|=(byte)(best<<(4*(i%2)));}}
-return bytes;}
 void PasteChat(object sender,KeyEventArgs e){
 if(e.KeyData!=(Keys.Control|Keys.V))return;
 var owner=((Control)sender).FindForm();var destination=group;
 try{
-if(!Clipboard.ContainsImage())return;
+if(!Clipboard.ContainsImage()&&!Clipboard.ContainsFileDropList()&&!Clipboard.ContainsData("PNG"))return;
 e.SuppressKeyPress=true;
 if(destination==null){MessageBox.Show(owner,"먼저 그룹에 참여하세요.");return;}
-byte[] data;
-using(var source=Clipboard.GetImage()){if(source==null)throw new InvalidOperationException();data=PastePixels(source);}
-using(var preview=DrawingBitmap(data))
-using(var f=MiniDialog("이미지 전송 · 미리보기",416,382)){
-var box=Place(f,new Panel(),16,12,384,288);
-box.Paint+=(s,a)=>DrawPixels(a.Graphics,preview,box.ClientRectangle);
-Place(f,new Label{Text="그림판 형식으로 전송됩니다 (128 × 96 · 16색)"},16,308,386,24);
-DialogButtons(f,336,"그룹에 전송");
-if(f.ShowDialog(owner)!=DialogResult.OK)return;}
-if(destination!=group){MessageBox.Show(owner,"그룹이 바뀌어 전송을 취소했어요.");return;}
-try{destination.SendDrawing(data);}catch{MessageBox.Show(owner,"전송할 수 없어요. 친구의 접속을 확인하세요.");return;}
-DisplayDrawing(destination.id,data);
+byte[] data=PastedImage();
+ConfirmImage(owner,destination,data);
 }catch(Exception ex){Report(ex);MessageBox.Show(owner,"이미지를 처리할 수 없어요. 다시 복사해 주세요.");}}
 }
